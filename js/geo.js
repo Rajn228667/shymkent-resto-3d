@@ -29,7 +29,7 @@ export const ROAD = {
 // centred on its axis and fronting Tauke Khan Avenue (north face flush with the existing line)
 export const RESTO = {
   t: 28, n: 31.5,        // centre in frame
-  L: 40, W: 14,          // footprint
+  L: 52, W: 14,          // footprint — occupies the full 26/2 strip frontage (frame t 2-54)
   A: 13, B: 7,           // stadium-curve params: straight half-length A, radius B (L = 2A + 2B)
   northFace: 38.5, southFace: 24.5,
   H0: 0.35, H1: 6.8, H2: 12.4, fasciaH: 5.6,

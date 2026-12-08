@@ -108,7 +108,7 @@ export function buildRestaurant() {
     function Wd0(v) { return v; }
     // interior structural columns
     kit.def('col', new THREE.CylinderGeometry(.28, .3, gh, 20), M.white);
-    for (const x of [-12, -4, 4, 12]) for (const z of [-3, 0]) {
+    for (const x of [-12, -4, 4, 12, 20]) for (const z of [-3, 0]) {
       if (x === -12 && z === -3) continue;   // stairwell edge
       kit.put('col', x, H0 + gh / 2, z);
     }
@@ -239,25 +239,29 @@ export function buildRestaurant() {
       table4(x, y0, 1.1, 0, 'chair');
     }
     // two-seat squares along the panoramic north glass
-    for (let x = -6; x <= 11; x += 3.1) {
+    for (let x = -6; x <= 22; x += 3.1) {
       if (x > -10.5 && x < -5.5) continue;   // entrance zone
       table2(x, y0, -5.6, 0);
     }
     // east cap: VIP rounds + banquette curve
-    table4(14.8, y0, -2.5, .4, 'chair'); table4(15.8, y0, 1.8, .9, 'chair2'); table4(13.5, y0, 4.2, .2, 'chair');
+    table4(20.8, y0, -2.5, .4, 'chair'); table4(21.8, y0, 1.8, .9, 'chair2'); table4(19.5, y0, 4.2, .2, 'chair');
     // curved banquette along east glass
     kit.def('banq', new THREE.BoxGeometry(1.5, .5, .6).translate(0, .25, 0), M.fabric);
     kit.def('banqB', new THREE.BoxGeometry(1.5, .8, .18).translate(0, .75, 0), M.fabric);
     for (let i = 0; i < 5; i++) {
       const a = -1.1 + i * .55;
-      const bx = 13 + Math.cos(a) * 5.2, bz = Math.sin(a) * 5.2;
+      const bx = 19 + Math.cos(a) * 5.2, bz = Math.sin(a) * 5.2;
       kit.put('banq', bx, y0, bz, -a + PI / 2); kit.put('banqB', bx + Math.cos(a) * .32, y0, bz + Math.sin(a) * .32, -a + PI / 2);
     }
+    // east hall rounds (extended wing)
+    table4(17.5, y0, -4.4, .3, 'chair'); table4(20.5, y0, -4.6, .8, 'chair');
+    table4(23.2, y0, -2.0, .1, 'chair'); table4(18.6, y0, .6, .5, 'chair2');
+    table4(23.6, y0, 2.8, .9, 'chair');
     // host desk at entrance
     box(G1, 1.5, 1.05, .55, M.marble, -8, y0 + .52, -4.7);
     box(G1, .5, .32, .35, M.dark, -8.3, y0 + 1.2, -4.7, 0, false);
     // pendant lights over tables
-    for (let x = -11.5; x <= 7; x += 2.9) for (const z of [-4.6, -1.6]) kit.put('pend', x, H1 - 2.3, z);
+    for (let x = -11.5; x <= 20; x += 2.9) for (const z of [-4.6, -1.6]) kit.put('pend', x, H1 - 2.3, z);
     for (let x = -6.6; x <= 2; x += 1.55) kit.put('pend', x, H1 - 2.5, .9);
     // interior plants
     for (const [x, z] of [[-13.5, -5.5], [12.8, -4.8], [5.5, 1.5], [-12.9, 1.6]]) {
@@ -323,13 +327,20 @@ export function buildRestaurant() {
     }
     makeDoor(G1, -13.0, .12, 8.24, 0, 1.9, 2.5, 2);                        // outer door towards gallery
     makeDoor(G1, -13.0, y0, 6.32, PI, 1.9, 2.5, 2);                        // inner door into dining
+    // french door pairs in the north (avenue) glazing — the full-length facade opens to the street
+    for (const dx of [6, 18]) {
+      makeDoor(G1, dx, y0, -6.98, 0, 1.9, 2.5, 2);
+      box(G1, 2.2, .02, .9, M.fascia, dx, y0 + .02, -7.6, 0, false);
+    }
+    // south door to the forecourt/pools
+    makeDoor(G1, 12, y0, 6.55, PI, 1.9, 2.5, 2);
     // emergency exits: west cap + dishwashing service door
-    makeDoor(G1, -19.55, y0, .8, -PI / 2, 1.1, 2.3, 1);
+    makeDoor(G1, -(L / 2) + .45, y0, .8, -PI / 2, 1.1, 2.3, 1);
     makeDoor(G1, 4.75, y0, 6.5, PI, 1.0, 2.2, 1);
     // EXIT signs
     const exT = textTex([{ t: 'ВЫХОД', f: '700 90px "Segoe UI", sans-serif', c: '#30ff70', y: 120 }], 512, 220);
     const exM = signMat(exT, 0x30ff70);
-    for (const [x, z, ry] of [[-19.4, .8, PI / 2], [4.75, 6.3, 0], [-8, -6.9, PI]]) {
+    for (const [x, z, ry] of [[-(L / 2) + .6, .8, PI / 2], [4.75, 6.3, 0], [-8, -6.9, PI]]) {
       const sgn = new THREE.Mesh(new THREE.PlaneGeometry(.8, .34), exM);
       sgn.position.set(x, 2.75, z); sgn.rotation.y = ry; G1.add(sgn);
     }
@@ -410,35 +421,7 @@ export function buildRestaurant() {
     for (let x = -A - 4; x <= SPX - 2; x += 6.2) for (const z of [-2, 2]) kit.put('lpost', x, H1, z);
   }
 
-  // ---- wave roof over floor 2 (ROOF group; lifts in exploded view / hides in roof view) ----
-  const wingX0 = -L / 2 - 1.2, wingX1 = SPX - 1.9;
-  const wingHW = (x) => { const r = r0 + 1.1; const ax = Math.abs(x); return ax <= A ? r : Math.sqrt(Math.max(0, r * r - (ax - A) ** 2)); };
-  const wingY = (x, z) => { const u = (x - wingX0) / (wingX1 - wingX0); return H1 + 4.0 + 1.0 * Math.sin(u * PI * 1.15 + .25) + .35 * u - .06 * z; };
-  {
-    kit.g = ROOF;
-    const nx = 60, nzg = 16, pos = [], uv = [], idx = [];
-    for (let i = 0; i <= nx; i++) for (let j = 0; j <= nzg; j++) {
-      const x = wingX0 + (wingX1 - wingX0) * i / nx, hw = Math.max(.3, wingHW(x)), z = (-1 + 2 * j / nzg) * hw;
-      pos.push(x, wingY(x, z), z); uv.push(x / 6, z / 1.6);
-    }
-    for (let i = 0; i < nx; i++) for (let j = 0; j < nzg; j++) { const a = i * (nzg + 1) + j, b = a + nzg + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
-    const wg = new THREE.BufferGeometry();
-    wg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    wg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-    wg.setIndex(idx); wg.computeVertexNormals();
-    const wing = new THREE.Mesh(wg, M.louvre); wing.castShadow = wing.receiveShadow = true; ROOF.add(wing);
-    const edgeN = [], edgeS = [];
-    for (let i = 0; i <= nx; i++) { const x = wingX0 + (wingX1 - wingX0) * i / nx, hw = Math.max(.3, wingHW(x)); edgeN.push(new THREE.Vector3(x, wingY(x, -hw), -hw)); edgeS.push(new THREE.Vector3(x, wingY(x, hw), hw)); }
-    for (const e of [edgeN, edgeS]) {
-      ROOF.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(e), 120, .09, 6), M.alu));
-      ROOF.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(e.map(p => p.clone().setY(p.y - .14))), 120, .03, 4), M.warm));
-    }
-    kit.def('wcol', new THREE.CylinderGeometry(.11, .14, 1, 12).translate(0, .5, 0), M.alu);
-    for (const x of [-15, -9, -3.5]) for (const z of [-r0 + .2, r0 - .2]) {
-      const o = new THREE.Object3D(); o.position.set(x, H1, z); o.scale.set(1, wingY(x, z) - H1, 1); o.updateMatrix();
-      kit.add('wcol', o.matrix.clone());
-    }
-  }
+  // roof removed per client: floor 2 is a fully open-air deck (ROOF group kept for the UI toggle)
 
   // ================= FLOOR 3 (premium terrace on glass drum) =================
   {
@@ -468,13 +451,26 @@ export function buildRestaurant() {
     box(G3, 3.6, 1.1, .8, M.wood, T3.cx + 4.6, H2 + .55, -3.4, .5);
     box(G3, 3.8, .06, 1.0, M.marble, T3.cx + 4.6, H2 + 1.13, -3.4, .5, false);
     for (let i = 0; i < 3; i++) kit.put('stool', T3.cx + 3.5 + i * 1.0, H2, -4.4);
-    // canopy dome + posts + festoon
-    const cg = new THREE.SphereGeometry(1, 48, 12, 0, 2 * PI, 0, PI * .22);
-    cg.scale(T3.rx * 1.45, 2.2, T3.rz * 1.45);
-    const can = new THREE.Mesh(cg, M.canvas); can.position.set(T3.cx, H2 + 1.4, 0); can.castShadow = true; G3.add(can);
-    kit.def('cpost', new THREE.CylinderGeometry(.06, .06, 3.6, 8).translate(0, 1.8, 0), M.alu);
+    // open pergola over the covered seating zone: posts ring + radial beams + slats (no solid roof)
+    kit.def('cpost', new THREE.CylinderGeometry(.06, .06, 3.3, 8).translate(0, 1.65, 0), M.alu);
     for (let i = 0; i < 8; i++) { const a = i / 8 * 2 * PI; kit.put('cpost', T3.cx + Math.cos(a) * (T3.rx - .6), H2, Math.sin(a) * (T3.rz - .6)); }
-    for (let i = 0; i < 40; i++) { const a = i / 40 * 2 * PI; kit.put('bulb', T3.cx + Math.cos(a) * (T3.rx - .7), H2 + 3.2, Math.sin(a) * (T3.rz - .7)); }
+    // perimeter ring beam + radial rafters + cross slats
+    G3.add(strip(ellipse(T3.cx, 0, T3.rx - .55, T3.rz - .55, 64).map(p => new THREE.Vector3(p[0], H2 + 3.28, p[1])), .1, M.alu, true));
+    kit.def('raft', new THREE.BoxGeometry(.09, .12, 1), M.alu);
+    for (let i = 0; i < 16; i++) {
+      const a = i / 16 * 2 * PI;
+      const len = Math.hypot(Math.cos(a) * (T3.rx - .5), Math.sin(a) * (T3.rz - .5)) * 2;
+      const o = new THREE.Object3D();
+      o.position.set(T3.cx, H2 + 3.3, 0); o.rotation.y = -a; o.scale.set(1, 1, len); o.updateMatrix();
+      kit.add('raft', o.matrix.clone());
+    }
+    // concentric wooden slat rings — radial pergola, every ring supported by rafters
+    for (let k = 1; k <= 5; k++) {
+      const fr = k / 5.6;
+      G3.add(strip(ellipse(T3.cx, 0, (T3.rx - .55) * fr, (T3.rz - .55) * fr, 48).map(p => new THREE.Vector3(p[0], H2 + 3.42, p[1])), .05, M.wood, true));
+    }
+    // festoon bulbs on the posts ring
+    for (let i = 0; i < 40; i++) { const a = i / 40 * 2 * PI; kit.put('bulb', T3.cx + Math.cos(a) * (T3.rx - .7), H2 + 3.0, Math.sin(a) * (T3.rz - .7)); }
     // planters + drainage channel ring
     kit.def('pl2', new THREE.BoxGeometry(.9, .5, .9).translate(0, .25, 0), M.fascia);
     for (let i = 0; i < 6; i++) {
@@ -554,8 +550,8 @@ export function buildRestaurant() {
   const pyT = textTex([{ t: NAME, f: '300 118px Georgia, serif', c: '#2a2420', y: 110 }, { t: 'RESTAURANT · ШЫМКЕНТ', f: '400 34px "Segoe UI", sans-serif', c: '#2a2420', y: 200 }], 1024, 256);
   const signP = signMat(pyT, 0x000000);
   {
-    const s1 = new THREE.Mesh(new THREE.PlaneGeometry(11, .7), signW);
-    s1.position.set(-3, H1 - .45, -(r0 + .82)); s1.rotation.y = PI; G1.add(s1);
+    const s1 = new THREE.Mesh(new THREE.PlaneGeometry(22, .7), signW);
+    s1.position.set(-1, H1 - .45, -(r0 + .82)); s1.rotation.y = PI; G1.add(s1);
     const pv = new THREE.Mesh(new THREE.PlaneGeometry(11, 2.75), signP);
     pv.rotation.set(0, 0, PI / 2); pv.position.set(A + r0 + .9, 10.5, .8); G1.add(pv);
     const pv2 = pv.clone(); pv2.rotation.set(0, PI, PI / 2); pv2.position.z = -.8; G1.add(pv2);
@@ -668,7 +664,7 @@ export function buildRestaurant() {
     const putP = (x, y, z) => { const s = .95 + rnd() * .1; kit.put('person', x, y, z, rnd() * 6, s); kit.put('head', x, y, z, 0, s); };
     kit.g = G1;
     for (let i = 0; i < 12; i++) {
-      const x = -11 + rnd() * 20, z = -5.5 + rnd() * 7;
+      const x = -11 + rnd() * 33, z = -5.5 + rnd() * 7;
       if (x > STW.x0 - .5 && x < STW.x1 + .5 && z > STW.z0 - .5 && z < STW.z1 + .5) continue;
       if (x > -8.2 && x < 2.6 && z > .3) continue;
       putP(x, H0, z);

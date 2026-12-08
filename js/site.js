@@ -423,7 +423,7 @@ export function buildSite() {
 
   // ---------- labels ----------
   const [rcx, rcz] = F2W(RESTO.t, RESTO.n);
-  label(G, 'Ресторан · 40 м', rcx, 27, rcz, 1.1, '#f1dfb8');
+  label(G, 'Ресторан · 52 м', rcx, 27, rcz, 1.1, '#f1dfb8');
   if (MEGA) { const cx = MEGA.p.reduce((s, p) => s + p[0], 0) / MEGA.p.length, cz = MEGA.p.reduce((s, p) => s + p[1], 0) / MEGA.p.length; label(G, 'ТРЦ «Мега Планет»', cx, 34, cz, 1.2); }
   if (TSUM) { const cx = TSUM.p.reduce((s, p) => s + p[0], 0) / TSUM.p.length, cz = TSUM.p.reduce((s, p) => s + p[1], 0) / TSUM.p.length; label(G, 'ЦУМ', cx - 25, 34, cz + 10, 1.2); }
   { const [x, z] = F2W(-60, 52); label(G, 'проспект Тауке хана', x, 3, z, .8, '#ddd'); }
