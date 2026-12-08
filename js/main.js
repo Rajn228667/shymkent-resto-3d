@@ -86,7 +86,7 @@ let gtao = null;
 if (!MOBILE) {
   gtao = new GTAOPass(scene, camera, innerWidth, innerHeight);
   gtao.output = GTAOPass.OUTPUT.Default;
-  gtao.blendIntensity = .9;
+  gtao.blendIntensity = .6;
   composer.addPass(gtao);
 }
 const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.22, 0.5, 0.92);
@@ -100,8 +100,8 @@ function setTime(t) {
   curT = t;
   const cfg = {
     day: { el: 34, az: 215, ex: .5, sunI: 3.0, hemi: .55, night: 0, fog: 0xcfd8e0, bloom: .18 },
-    dusk: { el: 4, az: 255, ex: .5, sunI: 2.0, hemi: .45, night: .6, fog: 0xd8a47c, bloom: .5 },
-    night: { el: -8, az: 280, ex: .62, sunI: .05, hemi: .08, night: 1, fog: 0x0e1420, bloom: .85 },
+    dusk: { el: 4, az: 255, ex: .52, sunI: 2.0, hemi: .62, night: .6, fog: 0xd8a47c, bloom: .5 },
+    night: { el: -8, az: 280, ex: .62, sunI: .05, hemi: .08, night: 1, fog: 0x0e1420, bloom: .62 },
   }[t];
   const phi = THREE.MathUtils.degToRad(90 - Math.max(cfg.el, -2)), th = THREE.MathUtils.degToRad(cfg.az);
   sunV.setFromSphericalCoords(1, phi, th);
@@ -116,7 +116,7 @@ function setTime(t) {
   bloom.strength = cfg.bloom;
   for (const m of nightMats) {
     if (m.userData.sign) m.emissiveIntensity = .25 + cfg.night * 1.5;
-    else m.emissiveIntensity = cfg.night * (m === M.red ? 1.2 : 2.2);
+    else m.emissiveIntensity = cfg.night * (m === M.red ? 1.2 : 1.25);
   }
   for (const pl of interior) pl.intensity = cfg.night * 90;
   scene.background = null;
