@@ -89,8 +89,8 @@ export function buildRestaurant() {
     const fl = extrude(shapeOf(stad(L - .2, W - .2, .5)), 0.02, M.wood);
     fl.position.y = H0; fl.receiveShadow = true; G1.add(fl);
     // porcelain tile in kitchen/service band, marble at the entrance mat well
-    const kf = box(G1, 25.5, .03, 3.4, M.kitchenFloor, 0.25, H0 + .015, 5.0, 0, false); kf.receiveShadow = true;
-    box(G1, 4.6, .035, 3.0, M.marbleFloor, -8, H0 + .015, -5.4, 0, false);
+    const kf = box(G1, 32.5, .03, 7.3, M.kitchenFloor, 3.75, H0 + .015, 6.9, 0, false); kf.receiveShadow = true;
+    box(G1, 4.6, .035, 3.4, M.marbleFloor, -8, H0 + .015, -9.2, 0, false);
     // perimeter structural glazing with real mullions
     const per = stad(L, W, 2.0), gh = H1 - H0 - .9;
     const gl1 = strip(per.map(p => new THREE.Vector3(p[0], H0, p[1])), gh, M.glass, true);
@@ -102,12 +102,22 @@ export function buildRestaurant() {
       kit.put('mull', p[0], H0 + gh / 2, p[1], -Math.atan2(q[1] - pr[1], q[0] - pr[0]));
     });
     G1.add(strip(per.map(p => new THREE.Vector3(p[0], 3.9, p[1])), .07, M.steel, true));
+    // load-bearing perimeter columns every ~8 m at the glass line (floor-2 edge beam bearing)
+    kit.def('pcol', new THREE.BoxGeometry(.22, gh, .3), M.bronze);
+    per.forEach((p, i) => {
+      if (i % 4) return;
+      const q = per[(i + 1) % per.length], pr = per[(i - 1 + per.length) % per.length];
+      // inset 0.3 m towards the centroid so the column reads inside the glazing line
+      const l = Math.hypot(p[0], p[1]) || 1;
+      const ix = p[0] - p[0] / l * .3, iz = p[1] - p[1] / l * .3;
+      kit.put('pcol', ix, H0 + gh / 2, iz, -Math.atan2(q[1] - pr[1], q[0] - pr[0]));
+    });
     // fascia slab (floor-2 structure) — belongs visually to floor 1 edge, drawn here, lifted with G2 in explode
     const ceil = extrude(shapeOf(stad(L - .3, Wd0(W - .3), .5)), .05, M.wood);
     ceil.position.y = H1 - .98; G1.add(ceil);
     function Wd0(v) { return v; }
     // interior structural columns
-    kit.def('col', new THREE.CylinderGeometry(.28, .3, gh, 20), M.white);
+    kit.def('col', new THREE.CylinderGeometry(.28, .3, gh, 20), M.bronze);
     for (const x of [-12, -4, 4, 12, 20]) for (const z of [-3, 0]) {
       if (x === -12 && z === -3) continue;   // stairwell edge
       kit.put('col', x, H0 + gh / 2, z);
@@ -119,9 +129,9 @@ export function buildRestaurant() {
     kit.g = G1;
     const y0 = H0, wH = 3.1;   // interior wall height (suspended ceiling below)
     // south band outer wall lining z=6.55 (inside the glass) — service rooms get a solid back wall
-    wallPlain(G1, 0.25, y0, 6.55, 0, 25.5, wH, .14, M.wallIn);
+    wallPlain(G1, 3.75, y0, 10.55, 0, 32.5, wH, .14, M.wallIn);
     // division walls perpendicular (along z 3.4..6.55): x = -12.5, -10.25, -8, 3, 6.5, 10, 13
-    for (const x of [-12.5, -10.25, -8, 3, 6.5, 10, 13]) wallPlain(G1, x, y0, 4.97, 0, .14, wH, 3.16, M.wallIn).rotation.y = PI / 2;
+    for (const x of [-12.5, -10.25, -8, 3, 6.5, 10, 13, 16.5, 20]) wallPlain(G1, x, y0, 6.97, 0, .14, wH, 7.16, M.wallIn).rotation.y = PI / 2;
     // corridor south wall z=3.4 with doors: WC1 x-11.4, WC2 x-9, kitchen x-6.5 & x1.5, dish x4.7, storage x8, staff x11.5
     // build as segments: between divisions, each with its door
     const roomDoors = [
@@ -129,8 +139,8 @@ export function buildRestaurant() {
     ];
     // wall z=3.4 spans x -12.5..13 with door openings at the positions above
     {
-      const x0 = -12.5, x1 = 13, z = 3.4;
-      const doors = [-11.4, -9, -6.5, 1.5, 4.7, 8, 11.5].sort((a, b) => a - b);
+      const x0 = -12.5, x1 = 20, z = 3.4;
+      const doors = [-11.4, -9, -6.5, 1.5, 4.7, 8, 11.5, 14.7, 18.2].sort((a, b) => a - b);
       let cur = x0;
       const segs = [];
       for (const d of doors) { segs.push([cur, d - .55]); cur = d + .55; }
@@ -151,7 +161,7 @@ export function buildRestaurant() {
     box(G1, 3.0, .9, .1, M.inox, -0.5, y0 + 1.55, 3.42, 0, false);
     // corridor north wall z=2.2: solid except bar opening x -7.6..2
     wallPlain(G1, (-12.5 - 7.6) / 2, y0, 2.2, 0, 4.9, wH, .12, M.wallIn);
-    wallPlain(G1, (2 + 12.9) / 2, y0, 2.2, 0, 10.9, wH, .12, M.wallIn);
+    wallPlain(G1, (2 + 19.9) / 2, y0, 2.2, 0, 17.9, wH, .12, M.wallIn);
     // --- bar counter along the opening, back-bar shelves on kitchen wall ---
     const bar = box(G1, 9.2, 1.1, .85, M.wood, -2.8, y0 + .55, 1.75);
     box(G1, 9.5, .06, 1.05, M.marble, -2.8, y0 + 1.13, 1.75, 0, false);
@@ -195,6 +205,10 @@ export function buildRestaurant() {
     // sink + shelving
     box(G1, 1.4, .85, .7, M.inox, -7.3, y0 + .42, 4.2);
     kit.put('shelfU', 1.6, y0, 4.2, PI / 2);
+    // deep zone: second prep line + back-wall shelving rows
+    for (const x of [-5.5, -3.6, -1.7, .2, 2.0]) kit.put('prepT', x, y0, 7.6, PI);
+    for (const x of [-6.5, -4.3, -2.1, .1, 2.3]) kit.put('shelfU', x, y0, 10.1, 0);
+    for (const x of [4.5, 6.7, 8.9]) kit.put('shelfU', x, y0, 10.1, 0);
     // dishwashing: machine + racks
     box(G1, 1.6, 1.5, .8, M.inox, 4.2, y0 + .75, 5.9);
     box(G1, .9, .1, .7, M.inox, 5.8, y0 + .9, 5.9, 0, false);
@@ -207,6 +221,10 @@ export function buildRestaurant() {
     for (let i = 0; i < 5; i++) box(G1, .45, 1.9, .5, M.inox, 10.4 + i * .48, y0 + .95, 6.2, 0, false);
     kit.put('sqtop', 11.5, y0, 4.4, 0); kit.put('tbase', 11.5, y0, 4.4);
     kit.put('chair2', 11.5, y0, 5.1, PI); kit.put('chair2', 11.0, y0, 3.8, 0);
+    // east stores (x 13..20): shelving rows + crates
+    for (const x of [14.2, 16.0, 17.8]) kit.put('shelfU', x, y0, 6.1, 0);
+    for (const x of [14.0, 15.6, 18.6]) kit.put('shelfU', x, y0, 9.9, 0);
+    for (const [bx, bz] of [[13.8, 4.3], [15.2, 4.5], [17.5, 4.2], [19.0, 4.6]]) box(G1, .8, .6, .8, M.wood, bx, y0 + .3, bz);
     // WC rooms: stalls + sinks + mirrors (x -12.5..-8, two rooms split at -10.25)
     for (const xc of [-11.4, -9.1]) {
       // stalls along south wall
@@ -223,6 +241,24 @@ export function buildRestaurant() {
     }
   }
 
+  // ---- TSUM connection passage: dining -> south wall door -> junction court -> TSUM portal ----
+  {
+    kit.g = G1;
+    const y0 = H0;
+    // west wall of the passage (east wall is the WC block division at x -12.5)
+    wallPlain(G1, -14.6, y0, 6.5, 0, .14, 3.1, 7.0, M.wallIn).rotation.y = PI / 2;
+    // timber slat feature wall inside the passage + recessed warm strips
+    box(G1, .05, 3.1, 6.6, M.wood, -12.62, y0 + 1.55, 6.6, 0, false);
+    for (const zz of [4.2, 6.2, 8.2]) box(G1, .04, .05, 1.2, M.warm, -14.52, y0 + 2.4, zz, 0, false);
+    // passage floor: marble runner
+    box(G1, 2.0, .025, 8.2, M.marbleFloor, -13.6, y0 + .012, 6.4, 0, false);
+    // south door to the junction court / TSUM portal + signage
+    makeDoor(G1, -13.6, y0, 10.5, PI, 2.0, 2.6, 2);
+    const puT = textTex([{ t: 'ЦУМ  →', f: '700 100px "Segoe UI", sans-serif', c: '#f3dcae', y: 110 }], 640, 220);
+    const puS = new THREE.Mesh(new THREE.PlaneGeometry(1.6, .55), signMat(puT, 0xffcf8a));
+    puS.position.set(-13.6, 2.85, 10.3); puS.rotation.y = PI; G1.add(puS);
+  }
+
   // ---- dining hall furniture (floor 1) ----
   {
     kit.g = G1;
@@ -230,7 +266,7 @@ export function buildRestaurant() {
     const inStair = (x, z) => x > STW.x0 - .6 && x < STW.x1 + .6 && z > STW.z0 - .6 && z < STW.z1 + .6;
     const inBar = (x, z) => x > -8.2 && x < 2.6 && z > .4 && z < 3.4;
     // round 4-seat tables in the main hall
-    for (let x = -11.5; x <= 7; x += 2.9) for (const z of [-4.6, -1.6]) {
+    for (let x = -11.5; x <= 7; x += 2.9) for (const z of [-4.6, -1.6, -7.8]) {
       if (inStair(x, z) || inBar(x, z)) continue;
       table4(x, y0, z, PI / 4, (Math.round(x) & 1) ? 'chair' : 'chair2');
     }
@@ -241,7 +277,8 @@ export function buildRestaurant() {
     // two-seat squares along the panoramic north glass
     for (let x = -6; x <= 22; x += 3.1) {
       if (x > -10.5 && x < -5.5) continue;   // entrance zone
-      table2(x, y0, -5.6, 0);
+      table2(x, y0, -9.7, 0);
+      table2(x, y0, -6.6, 0);
     }
     // east cap: VIP rounds + banquette curve
     table4(20.8, y0, -2.5, .4, 'chair'); table4(21.8, y0, 1.8, .9, 'chair2'); table4(19.5, y0, 4.2, .2, 'chair');
@@ -258,10 +295,10 @@ export function buildRestaurant() {
     table4(23.2, y0, -2.0, .1, 'chair'); table4(18.6, y0, .6, .5, 'chair2');
     table4(23.6, y0, 2.8, .9, 'chair');
     // host desk at entrance
-    box(G1, 1.5, 1.05, .55, M.marble, -8, y0 + .52, -4.7);
-    box(G1, .5, .32, .35, M.dark, -8.3, y0 + 1.2, -4.7, 0, false);
+    box(G1, 1.5, 1.05, .55, M.marble, -8, y0 + .52, -8.3);
+    box(G1, .5, .32, .35, M.dark, -8.3, y0 + 1.2, -8.3, 0, false);
     // pendant lights over tables
-    for (let x = -11.5; x <= 20; x += 2.9) for (const z of [-4.6, -1.6]) kit.put('pend', x, H1 - 2.3, z);
+    for (let x = -11.5; x <= 20; x += 2.9) for (const z of [-4.6, -1.6, -7.8]) kit.put('pend', x, H1 - 2.3, z);
     for (let x = -6.6; x <= 2; x += 1.55) kit.put('pend', x, H1 - 2.5, .9);
     // interior plants
     for (const [x, z] of [[-13.5, -5.5], [12.8, -4.8], [5.5, 1.5], [-12.9, 1.6]]) {
@@ -309,38 +346,28 @@ export function buildRestaurant() {
     const y0 = H0;
     // MAIN entrance (street, north): protruding glass vestibule x -9.4..-6.6, z -7..-8.7
     const vx = -8;
-    box(G1, 3.0, .14, 1.9, M.alu, vx, 3.3, -7.85);                        // vestibule roof
+    box(G1, 3.0, .14, 1.9, M.alu, vx, 3.3, -11.85);                       // vestibule roof
     for (const sx of [-9.35, -6.65]) {
-      const gl = box(G1, .05, 3.0, 1.8, M.glass, sx, 1.85, -7.85, 0, false); gl.castShadow = false;
+      const gl = box(G1, .05, 3.0, 1.8, M.glass, sx, 1.85, -11.85, 0, false); gl.castShadow = false;
     }
-    makeDoor(G1, vx, .12, -8.72, 0, 2.0, 2.6, 2);                          // outer double door, faces street
-    makeDoor(G1, vx, y0, -7.02, 0, 2.0, 2.5, 2);                           // inner double door
-    box(G1, 2.2, .02, 1.1, M.fascia, vx, y0 + .02, -7.9, 0, false);        // mat well
+    makeDoor(G1, vx, .12, -12.72, 0, 2.0, 2.6, 2);                         // outer double door, faces street
+    makeDoor(G1, vx, y0, -11.02, 0, 2.0, 2.5, 2);                          // inner double door
+    box(G1, 2.2, .02, 1.1, M.fascia, vx, y0 + .02, -11.9, 0, false);       // mat well
     // canopy + slim columns
-    const can = box(G1, 6.4, .18, 3.0, M.alu, vx, 4.35, -8.6);
-    for (const sx of [-10.6, -5.4]) cyl(G1, .06, .06, 4.3, M.alu, sx, 2.2, -9.9, 10);
+    const can = box(G1, 6.4, .18, 3.0, M.alu, vx, 4.35, -12.6);
+    for (const sx of [-10.6, -5.4]) cyl(G1, .06, .06, 4.3, M.alu, sx, 2.2, -13.9, 10);
     // signage over main entrance
-    // TSUM-side vestibule x 15.1..17.3 protruding z 6.3..8.3, doors face the gallery (+z)
-    box(G1, 2.4, .14, 2.0, M.alu, -13.0, 3.2, 7.3);
-    for (const sx of [-14.05, -11.95]) {
-      const gl = box(G1, .05, 2.9, 1.9, M.glass, sx, 1.8, 7.3, 0, false); gl.castShadow = false;
-    }
-    makeDoor(G1, -13.0, .12, 8.24, 0, 1.9, 2.5, 2);                        // outer door towards gallery
-    makeDoor(G1, -13.0, y0, 6.32, PI, 1.9, 2.5, 2);                        // inner door into dining
     // french door pairs in the north (avenue) glazing — the full-length facade opens to the street
     for (const dx of [6, 18]) {
-      makeDoor(G1, dx, y0, -6.98, 0, 1.9, 2.5, 2);
-      box(G1, 2.2, .02, .9, M.fascia, dx, y0 + .02, -7.6, 0, false);
+      makeDoor(G1, dx, y0, -10.98, 0, 1.9, 2.5, 2);
+      box(G1, 2.2, .02, .9, M.fascia, dx, y0 + .02, -11.6, 0, false);
     }
-    // south door to the forecourt/pools
-    makeDoor(G1, 12, y0, 6.55, PI, 1.9, 2.5, 2);
     // emergency exits: west cap + dishwashing service door
     makeDoor(G1, -(L / 2) + .45, y0, .8, -PI / 2, 1.1, 2.3, 1);
-    makeDoor(G1, 4.75, y0, 6.5, PI, 1.0, 2.2, 1);
     // EXIT signs
     const exT = textTex([{ t: 'ВЫХОД', f: '700 90px "Segoe UI", sans-serif', c: '#30ff70', y: 120 }], 512, 220);
     const exM = signMat(exT, 0x30ff70);
-    for (const [x, z, ry] of [[-(L / 2) + .6, .8, PI / 2], [4.75, 6.3, 0], [-8, -6.9, PI]]) {
+    for (const [x, z, ry] of [[-(L / 2) + .6, .8, PI / 2], [-8, -10.9, PI]]) {
       const sgn = new THREE.Mesh(new THREE.PlaneGeometry(.8, .34), exM);
       sgn.position.set(x, 2.75, z); sgn.rotation.y = ry; G1.add(sgn);
     }
@@ -365,12 +392,15 @@ export function buildRestaurant() {
     ]));
     const deck = extrude(deckShape2, .03, M.deck);
     deck.position.y = H1; deck.receiveShadow = true; G2.add(deck);
+    // structural edge beam: continuous bronze rim carrying the deck perimeter
+    const beam = strip(stad(L + 1.45, W + 1.45, .4).map(p => new THREE.Vector3(p[0], H1 - .92, p[1])), .62, M.bronze, true);
+    beam.castShadow = true; G2.add(beam);
     // warm light strip under slab edge
     const stripMesh = strip(stad(L + 1.2, W + 1.2, .5).map(p => new THREE.Vector3(p[0], H1 - .92, p[1])), .03, M.warm, true);
     G2.add(stripMesh);
     // lamella fins (reference building, simplified)
     for (const [y, o] of [[H1 - 1.35, 2.6], [H1 - 1.75, 2.0]]) {
-      const fin = extrude(ringShape(stad(L + o, W + o, .4), stad(L + .2, W + .2, .4)), .1, M.alu);
+      const fin = extrude(ringShape(stad(L + o, W + o, .4), stad(L + .2, W + .2, .4)), .1, M.bronze);
       fin.position.y = y; fin.castShadow = true; G2.add(fin);
     }
     // perimeter glass railing with gaps: bridge gate (north x 1..5), exterior stair arrival (west cap)
@@ -436,11 +466,11 @@ export function buildRestaurant() {
     const drum = ellipse(T3.cx, 0, T3.rx - .9, T3.rz - .9, 72);
     const drumGlass = strip(drum.map(p => new THREE.Vector3(p[0], H1, p[1])), H2 - H1 - .5, M.glass, true);
     drumGlass.castShadow = false; G3.add(drumGlass);
-    for (let y = H1 + 1.15; y < H2 - .6; y += 1.15) G3.add(strip(ellipse(T3.cx, 0, T3.rx - .85, T3.rz - .85, 72).map(p => new THREE.Vector3(p[0], y, p[1])), .12, M.alu, true));
+    for (let y = H1 + 1.15; y < H2 - .6; y += 1.15) G3.add(strip(ellipse(T3.cx, 0, T3.rx - .85, T3.rz - .85, 72).map(p => new THREE.Vector3(p[0], y, p[1])), .12, M.bronze, true));
     // drum interior: feature stair visible through glass + green wall
     box(G3, 3.4, 3.4, .3, M.plant, T3.cx + 1.5, H1 + 1.9, 1.8, .4, false);
     // structural columns ring
-    kit.def('col3', new THREE.CylinderGeometry(.22, .22, H2 - H1, 16).translate(0, (H2 - H1) / 2, 0), M.white);
+    kit.def('col3', new THREE.CylinderGeometry(.22, .22, H2 - H1, 16).translate(0, (H2 - H1) / 2, 0), M.bronze);
     for (let i = 0; i < 6; i++) { const a = i / 6 * 2 * PI + PI / 6; kit.put('col3', T3.cx + Math.cos(a) * (T3.rx - 1.3), H1, Math.sin(a) * (T3.rz - 1.3)); }
     // panoramic railing
     railing(G3, railPts(ellipse(T3.cx, 0, T3.rx - .15, T3.rz - .15, 56), H2, p => !(p[0] < T3.cx - T3.rx + 1.8 && Math.abs(p[1]) < 1.1)));
@@ -532,18 +562,6 @@ export function buildRestaurant() {
     for (let i = 0; i < 8; i++) { kit.put('planter', -6 + i * 3.4, 0, -r0 - 3.2, 0); kit.put('shrub', -6 + i * 3.4, 0, -r0 - 3.2, rnd() * 3); }
   }
 
-  // ---- fronton pylon + red sphere (sign tower, stays with floor 1) ----
-  {
-    kit.g = G1;
-    const py = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.4, 19, 40), M.louvre);
-    py.scale.z = .55; py.position.set(A + r0 + .9, 9.5, 0); py.castShadow = true; G1.add(py);
-    const ball = new THREE.Mesh(new THREE.SphereGeometry(1.9, 48, 32), M.red);
-    ball.position.set(A + r0 + .9, 20.6, 0); ball.castShadow = true; G1.add(ball);
-    nightMats.push(M.red);
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(2.25, .08, 8, 64), M.alu);
-    ring.rotation.x = PI / 2.3; ring.position.copy(ball.position); G1.add(ring);
-  }
-
   // ---- signage ----
   const wideT = textTex([{ t: NAME + '  ·  RESTAURANT', f: '400 84px Georgia, serif', c: '#f3dcae', y: 68 }], 2048, 128);
   const signW = signMat(wideT, 0xffcf8a);
@@ -551,10 +569,7 @@ export function buildRestaurant() {
   const signP = signMat(pyT, 0x000000);
   {
     const s1 = new THREE.Mesh(new THREE.PlaneGeometry(22, .7), signW);
-    s1.position.set(-1, H1 - .45, -(r0 + .82)); s1.rotation.y = PI; G1.add(s1);
-    const pv = new THREE.Mesh(new THREE.PlaneGeometry(11, 2.75), signP);
-    pv.rotation.set(0, 0, PI / 2); pv.position.set(A + r0 + .9, 10.5, .8); G1.add(pv);
-    const pv2 = pv.clone(); pv2.rotation.set(0, PI, PI / 2); pv2.position.z = -.8; G1.add(pv2);
+    s1.position.set(-1, H1 - .55, -(r0 + 1.6)); s1.rotation.y = PI; G2.add(s1);
     out.signW = signW;
   }
 
@@ -618,42 +633,18 @@ export function buildRestaurant() {
       const sgn = new THREE.Mesh(new THREE.PlaneGeometry(2.6, .72), signMat(rsT, 0xffcf8a));
       sgn.position.set(0, 3.42, .55); portal.add(sgn);
     }
-    // covered gallery: frame line t = gT, from TSUM face (n 0.4) to restaurant vestibule (n 20.2)
+    // junction court: restaurant is tight to TSUM — the 1 m gap over the entrance pair
+    // is roofed in glass so the pair (TSUM door + restaurant passage) works weathertight
     {
-      const nA = 0.5, nB = 23.0, len = nB - nA;
-      const [ax, az] = F2W(gT, nA), [bx, bz] = F2W(gT, nB);
-      const gx = (ax + bx) / 2, gz = (az + bz) / 2;
-      const gw = GALLERY.w;
-      // floor
-      const fl = box(grp, gw + .6, .14, len, M.stone, gx, .07, gz);
-      fl.rotation.y = T_ANGLE + PI / 2;
-      // roof: flat alu + warm strip
-      const rf = box(grp, gw + .8, .14, len, M.alu, gx, 3.3, gz);
-      rf.rotation.y = T_ANGLE + PI / 2; rf.castShadow = true;
-      const wm = box(grp, .1, .05, len - .4, M.warm, gx, 3.2, gz, 0, false);
-      wm.rotation.y = T_ANGLE + PI / 2;
-      for (const s of [-1, 1]) {
-        const [ex, ez] = F2W(gT + s * (gw / 2 + .4), (nA + nB) / 2);
-        const fb = box(grp, .07, .34, len, M.fascia, ex, 3.2, ez, 0, false);
-        fb.rotation.y = T_ANGLE + PI / 2;
-      }
-      // posts + glass windscreens every other bay
-      const gk = new Kit(grp);
-      gk.def('gpost', new THREE.CylinderGeometry(.07, .07, 3.3, 10).translate(0, 1.65, 0), M.alu);
-      for (let n = nA + .8; n < nB; n += 3.3) {
-        for (const s of [-1, 1]) {
-          const [px, pz] = F2W(gT + s * (gw / 2 + .15), n);
-          gk.put('gpost', px, .1, pz);
-        }
-      }
-      gk.build();
-      for (let n = nA + 2.4; n < nB - 1; n += 6.6) {
-        for (const s of [-1, 1]) {
-          const [px, pz] = F2W(gT + s * (gw / 2 + .15), n);
-          const gl = box(grp, .04, 1.9, 3.1, M.glass, px, 1.35, pz, 0, false);
-          gl.rotation.y = T_ANGLE + PI / 2; gl.castShadow = false;
-        }
-      }
+      const grp2 = new THREE.Group(); scene.add(grp2);
+      const [ax, az] = F2W(12.6, .6), [bx, bz] = F2W(21.4, .6);
+      const cx0 = (ax + bx) / 2, cz0 = (az + bz) / 2;
+      const len = Math.hypot(bx - ax, bz - az) + .4;
+      const cg = new THREE.Group(); cg.position.set(cx0, 0, cz0); cg.rotation.y = T_ANGLE; grp2.add(cg);
+      const rf = box(cg, len, .08, 1.6, M.glass, 0, 4.05, .55, 0, false); rf.castShadow = false;
+      box(cg, len, .12, .12, M.bronze, 0, 4.12, -.18);
+      box(cg, len, .12, .12, M.bronze, 0, 4.12, 1.28);
+      for (const ex of [-len / 2 + .06, len / 2 - .06]) { const gg = box(cg, .08, 4.05, 1.6, M.glass, ex, 2.0, .55, 0, false); gg.castShadow = false; }
     }
   }
 
@@ -664,7 +655,7 @@ export function buildRestaurant() {
     const putP = (x, y, z) => { const s = .95 + rnd() * .1; kit.put('person', x, y, z, rnd() * 6, s); kit.put('head', x, y, z, 0, s); };
     kit.g = G1;
     for (let i = 0; i < 12; i++) {
-      const x = -11 + rnd() * 33, z = -5.5 + rnd() * 7;
+      const x = -11 + rnd() * 33, z = -9.5 + rnd() * 10;
       if (x > STW.x0 - .5 && x < STW.x1 + .5 && z > STW.z0 - .5 && z < STW.z1 + .5) continue;
       if (x > -8.2 && x < 2.6 && z > .3) continue;
       putP(x, H0, z);

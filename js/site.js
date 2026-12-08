@@ -150,31 +150,9 @@ export function buildSite() {
     }
   }
 
-  // ---------- TSUM forecourt fountains: two rectangular pools measured from the real 2GIS map ----------
-  {
-    const jets = [];
-    for (const pl of FOUNTAIN.pools) {
-      const [ax, az] = F2W(pl.t0, (pl.n0 + pl.n1) / 2), [bx, bz] = F2W(pl.t1, (pl.n0 + pl.n1) / 2);
-      const cx = (ax + bx) / 2, cz = (az + bz) / 2;
-      const len = Math.hypot(bx - ax, bz - az), wd = pl.n1 - pl.n0;
-      const grp = new THREE.Group(); grp.position.set(cx, 0, cz); grp.rotation.y = T_ANGLE;
-      G.add(grp);
-      // stone deck surround + rim + water
-      box(grp, len + 1.2, .08, wd + 1.2, M.stone, 0, .04, 0, 0, false).receiveShadow = true;
-      flatShape(grp, [[-len / 2, -wd / 2], [len / 2, -wd / 2], [len / 2, wd / 2], [-len / 2, wd / 2]], 0.1, M.water);
-      const rim = strip([new THREE.Vector3(-len / 2, 0, -wd / 2), new THREE.Vector3(len / 2, 0, -wd / 2), new THREE.Vector3(len / 2, 0, wd / 2), new THREE.Vector3(-len / 2, 0, wd / 2), new THREE.Vector3(-len / 2, 0, -wd / 2)], .34, M.stone);
-      rim.position.set(0, .02, 0); rim.castShadow = true; grp.add(rim);
-      // rows of jets
-      for (let u = -len / 2 + 2; u < len / 2 - 1; u += 3.4) for (const v of [-wd / 4, wd / 4]) {
-        const jm = new THREE.Mesh(new THREE.CylinderGeometry(.05, .14, 1.5, 8), new THREE.MeshStandardMaterial({ color: 0xd8ecf4, transparent: true, opacity: .55, roughness: .1, depthWrite: false }));
-        jm.position.set(u, 1.0, v); grp.add(jm); jets.push(jm);
-        const sp = new THREE.Mesh(new THREE.SphereGeometry(.26, 8, 6), jm.material);
-        sp.scale.set(1, .4, 1); sp.position.set(u, .45, v); grp.add(sp);
-      }
-    }
-    out.jets = jets;
-  }
-  const fountainPoly = fLine([[18.4, 9.2], [44.8, 9.2], [44.8, 19.5], [18.4, 19.5]]);   // exclusion bbox for both pools
+  // the two forecourt pools are demolished by the restaurant development (building footprint covers them);
+  // exclusion bbox kept so OSM greenery/parking sprites do not spawn inside the site works
+  const fountainPoly = fLine([[2, 1], [54, 1], [54, 23], [2, 23]]);
 
   // ---------- OSM buildings, with detailed TSUM & MEGA ----------
   const facCache = {};
@@ -187,11 +165,13 @@ export function buildSite() {
       yes: [['#c8c2b6', '#41505c', 3], ['#d2c8b4', '#3c4a54', 3], ['#b9a994', '#38454f', 3], ['#cfb9a5', '#3a4650', 3]],
     };
     const list = pal[kind] || pal.yes, c = list[variant % list.length];
+    const key2 = kind + (variant % list.length);
+    if (facCache[key2]) return facCache[key2];
     const day = facadeTex(c[0], c[1], c[2]), nt = facadeTex('#000', '#000', c[2], true);
     [day, nt].forEach(t => t.repeat.set(1 / 4.2, 1 / 3.2));
     const side = new THREE.MeshStandardMaterial({ map: day, roughness: .8, emissive: 0xffffff, emissiveMap: nt, emissiveIntensity: 0 });
     nightMats.push(side);
-    return facCache[key] = [new THREE.MeshStandardMaterial({ color: 0x77736b, roughness: .95 }), side];
+    return facCache[key2] = [new THREE.MeshStandardMaterial({ color: 0x77736b, roughness: .95 }), side];
   }
   function special(dayT, nightT, rx, ry, roof = 0x6f6a63) {
     [dayT, nightT].forEach(t => t.repeat.set(rx, ry));
@@ -201,12 +181,36 @@ export function buildSite() {
   }
   const shapeW = (b) => { const s = new THREE.Shape(b.p.map(W2S)); for (const h of b.h || []) s.holes.push(new THREE.Path(h.map(W2S))); return s; };
   let MEGA = null, TSUM = null;
+  // ---- performance: ordinary buildings are merged into a handful of draw calls ----
+  // each ExtrudeGeometry is non-indexed with two groups (0 = caps, 1 = walls);
+  // slicing the groups apart lets us concatenate all caps and all walls per material bucket.
+  const buckets = {};
+  const kindOf = (b, i) => (b.t === 'apartments' ? 'apartments' : b.t === 'retail' ? 'retail' : b.t === 'university' ? 'university' : 'yes') + (i % 3);
+  const addToBucket = (key, mats, geo) => {
+    const bk = buckets[key] || (buckets[key] = { caps: { p: [], n: [], u: [] }, walls: { p: [], n: [], u: [] }, mats });
+    const pos = geo.attributes.position.array, nor = geo.attributes.normal.array, uv = geo.attributes.uv.array;
+    for (const grp of geo.groups) {
+      const dst = grp.materialIndex === 0 ? bk.caps : bk.walls;
+      for (let v = grp.start; v < grp.start + grp.count; v++) {
+        dst.p.push(pos[v * 3], pos[v * 3 + 1], pos[v * 3 + 2]);
+        dst.n.push(nor[v * 3], nor[v * 3 + 1], nor[v * 3 + 2]);
+        dst.u.push(uv[v * 2], uv[v * 2 + 1]);
+      }
+    }
+  };
   S.b.forEach((b, i) => {
     const isMega = b.n === 'Мега Планет', isTsum = b.n === 'ЦУМ';
     let h = Math.max(3.2, b.lv * 3.2), mats;
     if (isMega) { h = 22; mats = special(megaTex(false), megaTex(true), 1 / 16, 1 / 5.5); MEGA = b; }
     else if (isTsum) { h = 19; mats = special(tsumTex(false), tsumTex(true), 1 / 7, 1 / 4.75, 0x8a7d70); TSUM = b; }
     else mats = facMat(b.t === 'apartments' ? 'apartments' : b.t === 'retail' ? 'retail' : b.t === 'university' ? 'university' : 'yes', i);
+    if (!isMega && !isTsum) {
+      const g = new THREE.ExtrudeGeometry(shapeW(b), { depth: h, bevelEnabled: false, curveSegments: 24 });
+      g.rotateX(-PI / 2);
+      addToBucket(mats[1].uuid, mats, g);
+      g.dispose();
+      return;
+    }
     const m = extrude(shapeW(b), h, mats); m.castShadow = m.receiveShadow = true; G.add(m);
     if (isMega) {
       const cx = b.p.reduce((s, p) => s + p[0], 0) / b.p.length, cz = b.p.reduce((s, p) => s + p[1], 0) / b.p.length;
@@ -220,6 +224,21 @@ export function buildSite() {
       par.position.y = h; G.add(par);
     }
   });
+  // emit merged city geometry: 2 draw calls per material bucket instead of ~740
+  for (const key of Object.keys(buckets)) {
+    const bk = buckets[key];
+    for (const [part, mat] of [['caps', bk.mats[0]], ['walls', bk.mats[1]]]) {
+      const d = bk[part];
+      if (!d.p.length) continue;
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(d.p, 3));
+      g.setAttribute('normal', new THREE.Float32BufferAttribute(d.n, 3));
+      g.setAttribute('uv', new THREE.Float32BufferAttribute(d.u, 2));
+      const m = new THREE.Mesh(g, mat);
+      m.castShadow = m.receiveShadow = true;
+      G.add(m);
+    }
+  }
   out.MEGA = MEGA; out.TSUM = TSUM;
 
   // roof signage: TSUM + MEGA

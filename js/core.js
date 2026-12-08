@@ -7,7 +7,7 @@ export const rnd = (() => { let s = 7; return () => (s = (s * 16807) % 214748364
 
 // ---------- renderer / scene ----------
 export const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.25));
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -109,12 +109,13 @@ export const M = {
   paving: new THREE.MeshStandardMaterial({ map: texPaving, roughness: .92 }),
   grass: new THREE.MeshStandardMaterial({ map: texGrass, roughness: 1, color: 0xdfe8d0 }),
   asph: new THREE.MeshStandardMaterial({ map: texAsph, roughness: .95 }),
-  glass: new THREE.MeshPhysicalMaterial({ color: 0x7d97a8, roughness: 0.06, transparent: true, opacity: 0.22, envMapIntensity: 0.75, side: THREE.DoubleSide, depthWrite: false, ior: 1.5 }),
+  glass: new THREE.MeshPhysicalMaterial({ color: 0x8fa3a8, roughness: 0.06, transparent: true, opacity: 0.22, envMapIntensity: 0.85, side: THREE.DoubleSide, depthWrite: false, ior: 1.5 }),
   rail: new THREE.MeshPhysicalMaterial({ color: 0x9db8c2, roughness: .06, transparent: true, opacity: .18, envMapIntensity: .7, side: THREE.DoubleSide, depthWrite: false }),
   steel: new THREE.MeshStandardMaterial({ color: 0x24262a, metalness: .85, roughness: .35 }),
   alu: new THREE.MeshStandardMaterial({ color: 0xd9dee3, metalness: .9, roughness: .22, side: THREE.DoubleSide }),
   louvre: new THREE.MeshStandardMaterial({ map: texLouvre, metalness: .75, roughness: .3, side: THREE.DoubleSide }),
   brass: new THREE.MeshStandardMaterial({ color: 0xb08a4f, metalness: 1, roughness: .28 }),
+  bronze: new THREE.MeshStandardMaterial({ color: 0xa87f4e, metalness: .92, roughness: .3, side: THREE.DoubleSide }),
   red: new THREE.MeshPhysicalMaterial({ color: 0xc8141c, metalness: .2, roughness: .15, clearcoat: 1, emissive: 0xff1010, emissiveIntensity: 0 }),
   white: new THREE.MeshStandardMaterial({ color: 0xf1eee8, roughness: .6 }),
   stone: new THREE.MeshStandardMaterial({ map: texStone, roughness: .7, side: THREE.DoubleSide }),

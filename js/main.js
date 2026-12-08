@@ -39,7 +39,7 @@ const sunV = new THREE.Vector3();
 const hemi = new THREE.HemisphereLight(0xdde8ff, 0x6b604f, 0.55); scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xfff1dc, 3.0);
 sun.castShadow = true;
-sun.shadow.mapSize.setScalar(MOBILE ? 2048 : 3072);
+sun.shadow.mapSize.setScalar(2048);
 Object.assign(sun.shadow.camera, { left: -120, right: 120, top: 120, bottom: -120, near: 1, far: 700 });
 sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.04;
 scene.add(sun, sun.target);
@@ -115,10 +115,10 @@ function setTime(t) {
   scene.fog.color.set(cfg.fog);
   bloom.strength = cfg.bloom;
   for (const m of nightMats) {
-    if (m.userData.sign) m.emissiveIntensity = .25 + cfg.night * 1.5;
-    else m.emissiveIntensity = cfg.night * (m === M.red ? 1.2 : 1.25);
+    if (m.userData.sign) m.emissiveIntensity = .45 + cfg.night * 1.3;
+    else m.emissiveIntensity = .28 + cfg.night * (m === M.red ? .95 : 1.0);
   }
-  for (const pl of interior) pl.intensity = cfg.night * 90;
+  for (const pl of interior) pl.intensity = 24 + cfg.night * 66;
   scene.background = null;
   updateEnv();
 }
@@ -212,6 +212,7 @@ addEventListener('resize', () => {
 // ---------- loop ----------
 const clock = new THREE.Clock();
 let frames = 0;
+const t0boot = performance.now();
 function tick() {
   requestAnimationFrame(tick);
   const dt = Math.min(clock.getDelta(), .05);
@@ -241,6 +242,18 @@ function tick() {
   }
   controls.update();
   composer.render();
+  // adaptive quality: if the device can not hold ~50 fps, shed cost once (no user-visible pop-in afterwards)
+  if (!window.__aqDone && frames > 90) {
+    window.__aqDone = true;
+    const fps = frames / ((performance.now() - t0boot) / 1000);
+    if (fps < 50) {
+      if (typeof gtao !== 'undefined' && gtao) gtao.enabled = false;
+      renderer.setPixelRatio(Math.min(devicePixelRatio, 1.0));
+      composer.setSize(innerWidth, innerHeight);
+      bloom.strength *= .7;
+      if (fps < 32) renderer.shadowMap.autoUpdate = false;
+    }
+  }
   if (++frames === 8) {
     const l = document.getElementById('load');
     l.style.opacity = 0;
