@@ -25,20 +25,24 @@ export const ROAD = {
   lanesS: [43.5, 47], lanesN: [57, 60.5],   // dashed divider positions
   coreT: [-170, 220],                        // straightened/measured segment; OSM ribbons beyond
 };
-// Restaurant placement: 40 x 14 m, centre on the 26/2 plot centroid axis, tight towards TSUM
+// Restaurant placement: 40 x 14 m on the real 26/2 strip (OSM t 16.2-45.3 x n 31.4-38.5),
+// centred on its axis and fronting Tauke Khan Avenue (north face flush with the existing line)
 export const RESTO = {
-  t: 28, n: 29,          // centre in frame
+  t: 28, n: 31.5,        // centre in frame
   L: 40, W: 14,          // footprint
   A: 13, B: 7,           // stadium-curve params: straight half-length A, radius B (L = 2A + 2B)
-  northFace: 36, southFace: 22,
+  northFace: 38.5, southFace: 24.5,
   H0: 0.35, H1: 6.8, H2: 12.4, fasciaH: 5.6,
 };
-// Fountain arc-square on TSUM forecourt (2GIS screenshot, estimate +-4 m; trimmed east for gallery)
-export const FOUNTAIN = { t0: 12, t1: 38, n0: 8, n1: 14.5 };
+// TSUM forecourt fountains — measured from the real 2GIS z18 map by pixel scan (see SITE_MEASUREMENTS)
+export const FOUNTAIN = { pools: [
+  { t0: 18.4, t1: 27.6, n0: 9.2, n1: 18.9 },   // ~9 x 10 m
+  { t0: 28.2, t1: 44.8, n0: 9.5, n1: 19.5 },   // ~17 x 10 m
+] };
 // Covered gallery: restaurant south door -> TSUM NE entrance pavilion (design decision)
 export const GALLERY = { t: 43, w: 3 };
 // Bridge axis: perpendicular to facade at t=31, hits MEGA face ~n 84 (measured: nearest MEGA corner (35.1, 83.9))
-export const BRIDGE = { t: 31, nFrom: 36.2, nTo: 83.0, deckY: 7.6, width: 4 };
+export const BRIDGE = { t: 31, nFrom: 38.7, nTo: 83.0, deckY: 7.6, width: 4 };
 // Kunaev junction centre (frame t), block service entrance
 export const KUNAEV_T = 148;
 export const SERVICE_T = -16.5;

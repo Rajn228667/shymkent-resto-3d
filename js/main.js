@@ -39,7 +39,7 @@ const sunV = new THREE.Vector3();
 const hemi = new THREE.HemisphereLight(0xdde8ff, 0x6b604f, 0.55); scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xfff1dc, 3.0);
 sun.castShadow = true;
-sun.shadow.mapSize.setScalar(MOBILE ? 2048 : 4096);
+sun.shadow.mapSize.setScalar(MOBILE ? 2048 : 3072);
 Object.assign(sun.shadow.camera, { left: -120, right: 120, top: 120, bottom: -120, near: 1, far: 700 });
 sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.04;
 scene.add(sun, sun.target);

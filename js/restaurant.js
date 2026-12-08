@@ -317,12 +317,12 @@ export function buildRestaurant() {
     for (const sx of [-10.6, -5.4]) cyl(G1, .06, .06, 4.3, M.alu, sx, 2.2, -9.9, 10);
     // signage over main entrance
     // TSUM-side vestibule x 15.1..17.3 protruding z 6.3..8.3, doors face the gallery (+z)
-    box(G1, 2.4, .14, 2.0, M.alu, 13.2, 3.2, 7.3);
-    for (const sx of [12.15, 14.25]) {
+    box(G1, 2.4, .14, 2.0, M.alu, -13.0, 3.2, 7.3);
+    for (const sx of [-14.05, -11.95]) {
       const gl = box(G1, .05, 2.9, 1.9, M.glass, sx, 1.8, 7.3, 0, false); gl.castShadow = false;
     }
-    makeDoor(G1, 13.2, .12, 8.24, 0, 1.9, 2.5, 2);                         // outer door towards gallery
-    makeDoor(G1, 13.2, y0, 6.32, PI, 1.9, 2.5, 2);                         // inner door into dining
+    makeDoor(G1, -13.0, .12, 8.24, 0, 1.9, 2.5, 2);                        // outer door towards gallery
+    makeDoor(G1, -13.0, y0, 6.32, PI, 1.9, 2.5, 2);                        // inner door into dining
     // emergency exits: west cap + dishwashing service door
     makeDoor(G1, -19.55, y0, .8, -PI / 2, 1.1, 2.3, 1);
     makeDoor(G1, 4.75, y0, 6.5, PI, 1.0, 2.2, 1);
@@ -566,11 +566,11 @@ export function buildRestaurant() {
   // Per the annotated photo: on TSUM's north face two adjacent portals — LEFT into TSUM, RIGHT into the restaurant gallery.
   {
     const grp = new THREE.Group(); scene.add(grp);
-    const tD = 44.6, gT = 41.2;   // viewer-facing: TSUM left (east), restaurant gallery right (west)
+    const tD = 18.6, gT = 15.0;   // viewer-facing: TSUM left (east), restaurant gallery right (west)
     // shared canopy over both portals: alu deck + dark fascia edge + warm underlight
     {
-      const [x0, z0] = F2W(39.2, 0);
-      const [x1, z1] = F2W(46.8, 0);
+      const [x0, z0] = F2W(13.2, 0);
+      const [x1, z1] = F2W(19.8, 0);
       const cx0 = (x0 + x1) / 2, cz0 = (z0 + z1) / 2;
       const canL = Math.hypot(x1 - x0, z1 - z0) + .6;
       const cg2 = new THREE.Group();
@@ -624,7 +624,7 @@ export function buildRestaurant() {
     }
     // covered gallery: frame line t = gT, from TSUM face (n 0.4) to restaurant vestibule (n 20.2)
     {
-      const nA = 0.5, nB = 20.3, len = nB - nA;
+      const nA = 0.5, nB = 23.0, len = nB - nA;
       const [ax, az] = F2W(gT, nA), [bx, bz] = F2W(gT, nB);
       const gx = (ax + bx) / 2, gz = (az + bz) / 2;
       const gw = GALLERY.w;

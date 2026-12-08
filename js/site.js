@@ -16,29 +16,44 @@ export function buildSite() {
   const G = new THREE.Group(); scene.add(G);
   const out = {};
 
-  // ---------- ground ----------
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(1800, 1800), M.paving);
-  ground.rotation.x = -PI / 2; ground.receiveShadow = true; G.add(ground);
-  const far = new THREE.Mesh(new THREE.PlaneGeometry(8000, 8000), new THREE.MeshStandardMaterial({ color: 0x8a8576, roughness: 1 }));
-  far.rotation.x = -PI / 2; far.position.y = -0.05; G.add(far);
-
-  // grass / parking areas from OSM
-  for (const a of S.a) {
-    const t = a.t;
-    if (t.landuse === 'grass' || t.leisure === 'park' || t.leisure === 'garden' || t.natural === 'wood' || t.landuse === 'forest') flatShape(G, a.p, 0.04, M.grass);
-    else if (t.amenity === 'parking') flatShape(G, a.p, 0.03, M.asph);
+  // ---------- ground: the actual 2GIS map, 1:1 ----------
+  // Georeferenced mosaics of real 2GIS tiles (z18 near / z16 far, mercator rows resampled
+  // to the scene's equirectangular metre grid). Bounds in scene metres, origin at
+  // lat 42.317881 / lon 69.595242 (see mapskin.py).
+  const MAPB = {
+    near: { x0: -419.22, x1: 372.05, z0: -455.43, z1: 330.29 },
+    far: { x0: -1549.61, x1: 1163.32, z0: -1353.29, z1: 1340.63 },
+  };
+  const texLoader = new THREE.TextureLoader();
+  function mapPlane(b, url, y, seg = 48) {
+    const pos = [], uv = [], idx = [];
+    for (let j = 0; j <= seg; j++) for (let i = 0; i <= seg; i++) {
+      const x = b.x0 + (b.x1 - b.x0) * i / seg, z = b.z0 + (b.z1 - b.z0) * j / seg;
+      pos.push(x, 0, z);
+      uv.push(i / seg, 1 - j / seg);
+    }
+    for (let j = 0; j < seg; j++) for (let i = 0; i < seg; i++) {
+      const a = j * (seg + 1) + i, b2 = a + 1, c = a + seg + 1, d = c + 1;
+      idx.push(a, c, b2, b2, c, d);
+    }
+    const g2 = new THREE.BufferGeometry();
+    g2.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g2.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    g2.setIndex(idx);
+    g2.computeVertexNormals();
+    const tx = texLoader.load(url);
+    tx.colorSpace = THREE.SRGBColorSpace;
+    tx.anisotropy = 8;
+    const m = new THREE.Mesh(g2, new THREE.MeshStandardMaterial({ map: tx, roughness: .96 }));
+    m.position.y = y; m.receiveShadow = true;
+    G.add(m);
+    return m;
   }
-
-  // ---------- minor roads from OSM (avenue handled separately) ----------
-  const laneMats = {};
-  const laneMat = (n) => laneMats[n] ||= new THREE.MeshStandardMaterial({ map: laneTex(n), roughness: .9 });
-  const RW = { primary: 3.4, secondary: 3.3, tertiary: 3.2, primary_link: 3.6, secondary_link: 3.6, tertiary_link: 3.4, residential: 3, living_street: 2.6, service: 2.6, unclassified: 3 };
-  for (const r of S.r) {
-    const lanes = Math.min(4, +r.l || 2);
-    const w = lanes * (RW[r.t] || 3);
-    ribbon(G, r.p, w + 3.4, M.paving, 0.06);
-    ribbon(G, r.p, w, laneMat(lanes), 0.1);
-  }
+  mapPlane(MAPB.far, 'data/map_far.jpg', -0.04);
+  mapPlane(MAPB.near, 'data/map_near.jpg', 0.0);
+  // backdrop beyond the far mosaic, tinted to the 2GIS base colour
+  const far = new THREE.Mesh(new THREE.PlaneGeometry(9000, 9000), new THREE.MeshStandardMaterial({ color: 0xe6e2d5, roughness: 1 }));
+  far.rotation.x = -PI / 2; far.position.y = -0.09; G.add(far);
 
   // ---------- Tauke Khan Avenue: measured 1:1 cross-section inside the core, OSM ribbons outside ----------
   const [ct0, ct1] = ROAD.coreT;
@@ -66,30 +81,7 @@ export function buildSite() {
   }
   const mid = (p) => p.reduce((s, q) => s + q[1], 0) / p.length;
   const shiftAway = (pts, d, south) => { const a = offsetLine(pts, d), b = offsetLine(pts, -d); return (mid(a) > mid(b)) === south ? a : b; };
-  for (const [line, south] of [[S.tkS, true], [S.tkN, false]]) {
-    for (const piece of trimOutside(line, ct0, ct1)) {
-      const sh = shiftAway(piece, 2.2, south);
-      ribbon(G, sh, 10.8 + 8, M.paving, 0.07);
-      ribbon(G, sh, 10.8, laneMat(3), 0.12);
-    }
-  }
-  // measured core cross-section: 2 x (3 lanes x 3.5 m) + 3 m median = 24 m curb-to-curb
-  const laneLine = (n, w, mat, y, vScale) => ribbon(G, fLine([[ct0, n], [ct1, n]]), w, mat, y, vScale);
-  // carriageway asphalt with painted lanes
-  laneLine((ROAD.southCurb + ROAD.medianS) / 2, ROAD.medianS - ROAD.southCurb, laneMat(3), 0.12);
-  laneLine((ROAD.medianN + ROAD.northCurb) / 2, ROAD.northCurb - ROAD.medianN, laneMat(3), 0.12);
-  // median: raised curb ring + grass + shrubs
-  laneLine((ROAD.medianS + ROAD.medianN) / 2, 3.1, new THREE.MeshStandardMaterial({ color: 0xc9c4b8, roughness: .8 }), 0.14);
-  laneLine((ROAD.medianS + ROAD.medianN) / 2, 2.5, M.grass, 0.2);
-  // junction opening in the median at Kunaev
-  {
-    const tA = KUNAEV_T - 12, tB = KUNAEV_T + 12;
-    const nM = (ROAD.medianS + ROAD.medianN) / 2;
-    ribbon(G, fLine([[tA, nM], [tB, nM]]), 3.1, laneMat(2), 0.13);
-  }
-  // sidewalks
-  laneLine((ROAD.southWalk[0] + ROAD.southWalk[1]) / 2, ROAD.southWalk[1] - ROAD.southWalk[0], M.paving, 0.09);
-  laneLine((ROAD.northWalk[0] + ROAD.northWalk[1]) / 2, ROAD.northWalk[1] - ROAD.northWalk[0], M.paving, 0.09);
+  // the carriageway itself is drawn by the 2GIS ground map (1:1); 3D elements sit on top
   // curbs as thin raised boxes sampled along t
   {
     const curbGeo = new THREE.BoxGeometry(3.9, 0.14, 0.16);
@@ -158,24 +150,31 @@ export function buildSite() {
     }
   }
 
-  // ---------- fountain arc-square on TSUM forecourt (2GIS) ----------
-  const fountainPoly = fLine([[FOUNTAIN.t0, FOUNTAIN.n0], [FOUNTAIN.t1, FOUNTAIN.n0], [FOUNTAIN.t1, FOUNTAIN.n1], [FOUNTAIN.t0, FOUNTAIN.n1]]);
-  flatShape(G, fountainPoly, 0.06, M.stone);
-  flatShape(G, fountainPoly, 0.34, M.water);
+  // ---------- TSUM forecourt fountains: two rectangular pools measured from the real 2GIS map ----------
   {
-    const rim = strip([...fountainPoly, fountainPoly[0]].map(p => new THREE.Vector3(p[0], 0, p[1])), .45, M.stone);
-    rim.castShadow = true; G.add(rim);
-    // jets
     const jets = [];
-    for (let t = FOUNTAIN.t0 + 3; t < FOUNTAIN.t1 - 2; t += 4) {
-      const [x, z] = F2W(t, (FOUNTAIN.n0 + FOUNTAIN.n1) / 2);
-      const jm = new THREE.Mesh(new THREE.CylinderGeometry(.05, .14, 1.7, 8), new THREE.MeshStandardMaterial({ color: 0xd8ecf4, transparent: true, opacity: .55, roughness: .1, depthWrite: false }));
-      jm.position.set(x, 1.1, z); G.add(jm); jets.push(jm);
-      const splash = new THREE.Mesh(new THREE.SphereGeometry(.3, 8, 6), jm.material);
-      splash.scale.set(1, .4, 1); splash.position.set(x, .5, z); G.add(splash);
+    for (const pl of FOUNTAIN.pools) {
+      const [ax, az] = F2W(pl.t0, (pl.n0 + pl.n1) / 2), [bx, bz] = F2W(pl.t1, (pl.n0 + pl.n1) / 2);
+      const cx = (ax + bx) / 2, cz = (az + bz) / 2;
+      const len = Math.hypot(bx - ax, bz - az), wd = pl.n1 - pl.n0;
+      const grp = new THREE.Group(); grp.position.set(cx, 0, cz); grp.rotation.y = T_ANGLE;
+      G.add(grp);
+      // stone deck surround + rim + water
+      box(grp, len + 1.2, .08, wd + 1.2, M.stone, 0, .04, 0, 0, false).receiveShadow = true;
+      flatShape(grp, [[-len / 2, -wd / 2], [len / 2, -wd / 2], [len / 2, wd / 2], [-len / 2, wd / 2]], 0.1, M.water);
+      const rim = strip([new THREE.Vector3(-len / 2, 0, -wd / 2), new THREE.Vector3(len / 2, 0, -wd / 2), new THREE.Vector3(len / 2, 0, wd / 2), new THREE.Vector3(-len / 2, 0, wd / 2), new THREE.Vector3(-len / 2, 0, -wd / 2)], .34, M.stone);
+      rim.position.set(0, .02, 0); rim.castShadow = true; grp.add(rim);
+      // rows of jets
+      for (let u = -len / 2 + 2; u < len / 2 - 1; u += 3.4) for (const v of [-wd / 4, wd / 4]) {
+        const jm = new THREE.Mesh(new THREE.CylinderGeometry(.05, .14, 1.5, 8), new THREE.MeshStandardMaterial({ color: 0xd8ecf4, transparent: true, opacity: .55, roughness: .1, depthWrite: false }));
+        jm.position.set(u, 1.0, v); grp.add(jm); jets.push(jm);
+        const sp = new THREE.Mesh(new THREE.SphereGeometry(.26, 8, 6), jm.material);
+        sp.scale.set(1, .4, 1); sp.position.set(u, .45, v); grp.add(sp);
+      }
     }
     out.jets = jets;
   }
+  const fountainPoly = fLine([[18.4, 9.2], [44.8, 9.2], [44.8, 19.5], [18.4, 19.5]]);   // exclusion bbox for both pools
 
   // ---------- OSM buildings, with detailed TSUM & MEGA ----------
   const facCache = {};
