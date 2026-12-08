@@ -317,12 +317,12 @@ export function buildRestaurant() {
     for (const sx of [-10.6, -5.4]) cyl(G1, .06, .06, 4.3, M.alu, sx, 2.2, -9.9, 10);
     // signage over main entrance
     // TSUM-side vestibule x 15.1..17.3 protruding z 6.3..8.3, doors face the gallery (+z)
-    box(G1, 2.4, .14, 2.0, M.alu, 16.2, 3.2, 7.3);
-    for (const sx of [15.15, 17.25]) {
+    box(G1, 2.4, .14, 2.0, M.alu, 13.2, 3.2, 7.3);
+    for (const sx of [12.15, 14.25]) {
       const gl = box(G1, .05, 2.9, 1.9, M.glass, sx, 1.8, 7.3, 0, false); gl.castShadow = false;
     }
-    makeDoor(G1, 16.2, .12, 8.24, 0, 1.9, 2.5, 2);                         // outer door towards gallery
-    makeDoor(G1, 16.2, y0, 6.32, PI, 1.9, 2.5, 2);                         // inner door into dining
+    makeDoor(G1, 13.2, .12, 8.24, 0, 1.9, 2.5, 2);                         // outer door towards gallery
+    makeDoor(G1, 13.2, y0, 6.32, PI, 1.9, 2.5, 2);                         // inner door into dining
     // emergency exits: west cap + dishwashing service door
     makeDoor(G1, -19.55, y0, .8, -PI / 2, 1.1, 2.3, 1);
     makeDoor(G1, 4.75, y0, 6.5, PI, 1.0, 2.2, 1);
@@ -566,45 +566,61 @@ export function buildRestaurant() {
   // Per the annotated photo: on TSUM's north face two adjacent portals — LEFT into TSUM, RIGHT into the restaurant gallery.
   {
     const grp = new THREE.Group(); scene.add(grp);
-    const tD = 40.7, gT = 44.2;   // frame t of TSUM doors / gallery centreline
-    // shared canopy over both portals
+    const tD = 44.6, gT = 41.2;   // viewer-facing: TSUM left (east), restaurant gallery right (west)
+    // shared canopy over both portals: alu deck + dark fascia edge + warm underlight
     {
       const [x0, z0] = F2W(39.2, 0);
       const [x1, z1] = F2W(46.8, 0);
       const cx0 = (x0 + x1) / 2, cz0 = (z0 + z1) / 2;
-      const canL = Math.hypot(x1 - x0, z1 - z0);
-      const can = box(grp, canL, .16, 2.4, M.alu, 0, 3.6, 0);
-      can.position.set(cx0, 3.6, cz0);
-      can.rotation.y = T_ANGLE;
-      can.translateZ(-1.0);   // cantilever out from facade towards +n... (translateZ moves along local z)
+      const canL = Math.hypot(x1 - x0, z1 - z0) + .6;
+      const cg2 = new THREE.Group();
+      cg2.position.set(cx0, 0, cz0);
+      cg2.rotation.y = T_ANGLE;
+      grp.add(cg2);
+      box(cg2, canL, .12, 2.6, M.alu, 0, 3.82, -1.3);
+      box(cg2, canL, .38, .08, M.fascia, 0, 3.72, -2.55);
+      box(cg2, .08, .38, 2.6, M.fascia, -canL / 2 + .04, 3.72, -1.3);
+      box(cg2, .08, .38, 2.6, M.fascia, canL / 2 - .04, 3.72, -1.3);
+      box(cg2, canL - .5, .05, .08, M.warm, 0, 3.74, -2.2, 0, false);
+      box(cg2, canL - .5, .05, .08, M.warm, 0, 3.74, -.6, 0, false);
     }
-    // TSUM entrance (left door): recessed portal in the facade plane
+    // TSUM entrance (left door): protruding dark steel portal frame + recessed glass doors
     {
       const [x, z] = F2W(tD, 0.15);
       const portal = new THREE.Group();
       portal.position.set(x, 0, z);
       portal.rotation.y = T_ANGLE + PI;   // faces +n (towards avenue)
       grp.add(portal);
-      box(portal, 3.0, 3.4, .3, M.fascia, 0, 1.7, -.05);
+      // protruding portal frame: two blades + header, dark bronze steel
+      box(portal, .35, 3.6, .55, M.fascia, -1.55, 1.8, .28);
+      box(portal, .35, 3.6, .55, M.fascia, 1.55, 1.8, .28);
+      box(portal, 3.45, .45, .55, M.fascia, 0, 3.42, .28);
+      // recessed dark glass plane behind the doors (interior shadow)
+      box(portal, 2.9, 3.2, .1, M.dark, 0, 1.6, -.35, 0, false);
       makeDoor(portal, 0, .12, .12, 0, 2.2, 2.6, 2);
-      const tsT = textTex([{ t: 'ЦУМ', f: '700 110px "Segoe UI", sans-serif', c: '#d8262a', y: 120 }], 512, 220);
-      const sgn = new THREE.Mesh(new THREE.PlaneGeometry(1.7, .72), signMat(tsT, 0xffffff));
-      sgn.position.set(0, 3.15, .16); portal.add(sgn);
-      // steps + ramp rails
-      box(portal, 3.4, .1, 1.4, M.stone, 0, .05, .8, 0, false);
+      const tsT = textTex([{ t: 'ЦУМ', f: '700 120px "Segoe UI", sans-serif', c: '#ff4646', y: 120 }], 512, 220);
+      box(portal, 1.75, .74, .07, M.dark, 0, 3.42, .55);
+      const sgn = new THREE.Mesh(new THREE.PlaneGeometry(1.6, .68), signMat(tsT, 0xffffff));
+      sgn.position.set(0, 3.42, .6); portal.add(sgn);
+      // steps
+      box(portal, 3.6, .1, 1.5, M.stone, 0, .05, .9, 0, false);
     }
-    // restaurant gallery entrance (right portal) + covered walkway to the restaurant
+    // restaurant gallery entrance (right portal): silver frame matching the restaurant
     {
       const [x, z] = F2W(gT, 0.15);
       const portal = new THREE.Group();
       portal.position.set(x, 0, z);
       portal.rotation.y = T_ANGLE + PI;
       grp.add(portal);
-      box(portal, 3.2, 3.4, .3, M.alu, 0, 1.7, -.05);
+      box(portal, .3, 3.6, .5, M.alu, -1.6, 1.8, .25);
+      box(portal, .3, 3.6, .5, M.alu, 1.6, 1.8, .25);
+      box(portal, 3.5, .45, .5, M.alu, 0, 3.42, .25);
+      box(portal, 3.0, 3.2, .1, M.dark, 0, 1.6, -.35, 0, false);
       makeDoor(portal, 0, .12, .12, 0, 2.2, 2.6, 2);
-      const rsT = textTex([{ t: 'РЕСТОРАН', f: '700 84px "Segoe UI", sans-serif', c: '#f3dcae', y: 110 }], 640, 220);
-      const sgn = new THREE.Mesh(new THREE.PlaneGeometry(2.4, .72), signMat(rsT, 0xffcf8a));
-      sgn.position.set(0, 3.15, .16); portal.add(sgn);
+      const rsT = textTex([{ t: 'РЕСТОРАН', f: '700 92px "Segoe UI", sans-serif', c: '#f3dcae', y: 110 }], 640, 220);
+      box(portal, 2.7, .78, .07, M.fascia, 0, 3.42, .5);
+      const sgn = new THREE.Mesh(new THREE.PlaneGeometry(2.6, .72), signMat(rsT, 0xffcf8a));
+      sgn.position.set(0, 3.42, .55); portal.add(sgn);
     }
     // covered gallery: frame line t = gT, from TSUM face (n 0.4) to restaurant vestibule (n 20.2)
     {
@@ -620,6 +636,11 @@ export function buildRestaurant() {
       rf.rotation.y = T_ANGLE + PI / 2; rf.castShadow = true;
       const wm = box(grp, .1, .05, len - .4, M.warm, gx, 3.2, gz, 0, false);
       wm.rotation.y = T_ANGLE + PI / 2;
+      for (const s of [-1, 1]) {
+        const [ex, ez] = F2W(gT + s * (gw / 2 + .4), (nA + nB) / 2);
+        const fb = box(grp, .07, .34, len, M.fascia, ex, 3.2, ez, 0, false);
+        fb.rotation.y = T_ANGLE + PI / 2;
+      }
       // posts + glass windscreens every other bay
       const gk = new Kit(grp);
       gk.def('gpost', new THREE.CylinderGeometry(.07, .07, 3.3, 10).translate(0, 1.65, 0), M.alu);

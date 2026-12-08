@@ -251,8 +251,15 @@ function tick() {
 const qp = new URLSearchParams(location.search);
 setTime(qp.get('t') || 'day');
 jump(qp.get('cam') || 'overview');
+if (qp.get('ex') === '1' || qp.get('cam') === 'explode') { jump('exploded'); setExplode(true); }
 updateEnv();
 tick();
 window.__ready = false;
 window.__scene = scene;
+window.__setCam = (px, py, pz, tx, ty, tz) => {
+  camera.position.set(px, py, pz);
+  controls.target.set(tx, ty, tz);
+  controls.update();
+};
+window.__fw = (t, n, h) => { const [x, z] = F2W(t, n); return [x, h, z]; };
 setTimeout(() => { window.__ready = true; }, 1200);
