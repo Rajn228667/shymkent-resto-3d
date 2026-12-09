@@ -105,8 +105,9 @@ export function buildRestaurant() {
     G1.add(strip(per.map(p => new THREE.Vector3(p[0], 3.9, p[1])), .07, M.steel, true));
     // monolithic frame: rectangular concrete columns every ~4.4 m at the perimeter line,
     // glazing recessed inside them — exactly the system visible in the construction videos
-    kit.def('pcol', new THREE.BoxGeometry(.45, gh + .9, .55), M.conc);
+    kit.def('pcol', new THREE.BoxGeometry(.26, gh + .9, .3), M.conc);
     per.forEach((p, i) => {
+      if (i % 2) return;
       const q = per[(i + 1) % per.length], pr = per[(i - 1 + per.length) % per.length];
       kit.put('pcol', p[0], H0 + (gh + .9) / 2, p[1], -Math.atan2(q[1] - pr[1], q[0] - pr[0]));
     });
@@ -166,9 +167,20 @@ export function buildRestaurant() {
     //      the passage runs from the service corridor to the facade, with doors to the LEFT and RIGHT halves
     {
       const z0 = -10.85, z1 = 2.14, len = z1 - z0, zc = (z0 + z1) / 2;
-      for (const [wx, dz] of [[16.6, -4.2], [19.4, -4.2]]) {
-        // ry = PI/2 -> local +x runs towards -z
-        wallWithDoor(G1, wx, y0, zc, PI / 2, len, wH, -(dz - zc), 1.4, .16, M.wallIn, 2.3);
+      // street entrance into the passage: glass double door in the facade + mat
+      makeDoor(G1, 18, y0, -10.98, 0, 2.0, 2.6, 2);
+      box(G1, 2.2, .02, .9, M.fascia, 18, y0 + .02, -11.6, 0, false);
+      // glass partitions on both sides; right after the entrance a glass door LEFT and RIGHT
+      const dz = -7.6, dw = 1.6;
+      for (const wx of [16.6, 19.4]) {
+        for (const [a, b] of [[z0, dz - dw / 2 - .08], [dz + dw / 2 + .08, z1]]) {
+          const g = box(G1, .04, wH, b - a, M.glass, wx, y0 + wH / 2, (a + b) / 2, 0, false); g.castShadow = false;
+          box(G1, .08, .08, b - a, M.steel, wx, y0 + wH - .04, (a + b) / 2, 0, false);
+          box(G1, .08, .06, b - a, M.steel, wx, y0 + .03, (a + b) / 2, 0, false);
+        }
+        for (let z = dz + dw / 2 + 1.4; z < z1 - .3; z += 1.5) box(G1, .06, wH, .06, M.steel, wx, y0 + wH / 2, z, 0, false);
+        makeDoor(G1, wx, y0, dz, PI / 2, dw, 2.5, 2);
+        box(G1, .1, wH - 2.58, dw + .16, M.glass, wx, y0 + 2.58 + (wH - 2.58) / 2, dz, 0, false).castShadow = false;
       }
       const pf = box(G1, 2.66, .03, len, M.marble, 18, y0 + .02, zc, 0, false); pf.receiveShadow = true;
       // header over passage end at the glazing + ceiling light line
@@ -592,7 +604,7 @@ export function buildRestaurant() {
         }
         flush();
       };
-      cover(H0, H1 - H0 - .9, G1);
+      // solid blades removed: caps are fully glazed
     }
   }
 
