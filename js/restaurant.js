@@ -382,11 +382,6 @@ export function buildRestaurant() {
       new THREE.Vector2(STW.x1, -STW.z1), new THREE.Vector2(STW.x0, -STW.z1),
     ]));
     // hatch for the exterior stair arrival (east side, south face)
-    const EXS = { x0: A + 1.6, x1: A + 4.8, z0: r0 - 3.6, z1: r0 + .68 };   // stairwell opening in the slab
-    deckShape.holes.push(new THREE.Path([
-      new THREE.Vector2(EXS.x0, -EXS.z0), new THREE.Vector2(EXS.x1, -EXS.z0),
-      new THREE.Vector2(EXS.x1, -EXS.z1), new THREE.Vector2(EXS.x0, -EXS.z1),
-    ]));
     const slab = extrude(deckShape, .9, M.conc);
     slab.position.y = H1 - .9; slab.castShadow = slab.receiveShadow = true; G2.add(slab);
     // timber deck over the whole terrace
@@ -401,7 +396,7 @@ export function buildRestaurant() {
     // --- glass railings (стеклянные борта) around the whole terrace perimeter ---
     railing(G2, railPts(stad(L + 1.3, W + 1.3, 1.1), H1, (p) => {
       // gap where the exterior stair arrives
-      if (p[0] > EXS.x0 - .5 && p[0] < EXS.x1 + .5 && p[1] > r0 - 1.5) return false;
+      if (p[0] < -(A + r0 - 1.5) && Math.abs(p[1]) < 1.25) return false;
       return true;
     }), 1.05);
     // railing around both slab openings
@@ -410,16 +405,12 @@ export function buildRestaurant() {
       new THREE.Vector3(STW.x1, H1, STW.z0), new THREE.Vector3(STW.x0, H1, STW.z0),
       new THREE.Vector3(STW.x0, H1, STW.z1),
     ]], 1.05);
-    railing(G2, [[
-      new THREE.Vector3(EXS.x0, H1, EXS.z1), new THREE.Vector3(EXS.x0, H1, EXS.z0),
-      new THREE.Vector3(EXS.x1, H1, EXS.z0),
-    ]], 1.05);
 
     // --- terrace fitout: dining tables across the whole level ---
     for (let x = -A - 3; x <= A + 4; x += 3.4) for (const z of [-6.9, -3.9, 0, 3.9, 6.9]) {
       if (Math.hypot(Math.max(0, Math.abs(x) - A), z) > r0 - 1.7) continue;
       if (x > STW.x0 - 1 && x < STW.x1 + 1 && z > STW.z0 - 1.2 && z < STW.z1 + 1.2) continue;
-      if (x > EXS.x0 - 1 && x < EXS.x1 + 1 && z > EXS.z0 - 1.2) continue;
+      if (x < -(A + r0 - 3.5) && Math.abs(z) < 2.2) continue;
       table4(x, H1, z, rnd() * 3, (Math.round(x) & 1) ? 'chair' : 'chair2');
     }
     // two terrace bars: west cap + east centre
@@ -438,7 +429,6 @@ export function buildRestaurant() {
     for (const [x, z, ry] of [[-A - 1, -4.5, PI], [-A + 2, -4.5, PI], [-A + .5, -6.9, 0]]) kit.put('sofa', x, H1, z, ry);
     // planters + greenery along the perimeter inside the glass rail
     for (let x = -A + 1; x < A - 1; x += 4.4) for (const z of [-r0 + 1.0, r0 - 1.0]) {
-      if (x > EXS.x0 - 1.2 && x < EXS.x1 + 1 && z > 0) continue;
       kit.put('planter', x, H1, z); kit.put('shrub', x, H1, z);
     }
     // festoon lights on slim posts across the open part (east half, no plate above)
@@ -476,29 +466,46 @@ export function buildRestaurant() {
     }
   }
 
-  // ---- exterior stair: forecourt up to the terrace, perpendicular to the south facade ----
+  // ---- exterior stair: off the west cap tip (right side), fully outside the building ----
+  // two flights x 15 risers (175 mm) / treads 300 mm with a 1.5 m mid landing, width 2.0 m
   {
     kit.g = G1;
-    const xc = A + 3.2;             // stair centreline x (inside the slab opening zone)
-    const zBot = r0 + 5.6;          // bottom of flight out on the forecourt
-    const zTop = r0 - 3.4;          // top inside the opening, at terrace level
-    const riseTot = H1 - H0, runTot = zBot - zTop;
-    const steps = Math.round(runTot / .3);
-    kit.def('exstep', new THREE.BoxGeometry(2.0, .17, .34), M.conc);
-    for (let i = 0; i < steps; i++) {
-      const zz = zBot - (i + .5) * runTot / steps;
-      const yy = H0 + (i + 1) * riseTot / steps - .085;
-      kit.put('exstep', xc, yy, zz, PI / 2);
-    }
-    // glass balustrades along both cheeks
-    for (const sx of [xc - 1.05, xc + 1.05]) {
-      const pts = [];
-      for (let i = 0; i <= 10; i++) pts.push(new THREE.Vector3(sx, H0 + i * riseTot / 10, zBot - i * runTot / 10));
-      const fr = strip(pts, .95, M.rail);
-      fr.castShadow = false; G1.add(fr);
-    }
-    // bottom landing pad
-    box(G1, 2.6, .12, 1.6, M.conc, xc, H0 + .06, zBot + .8, 0, false);
+    const rise = (H1 + .04 - H0) / 30, tread = .3, w = 2.0;
+    kit.def('exstep', new THREE.BoxGeometry(tread + .02, .16, w), M.conc);
+    // top landing slab (bridges the gap to the terrace deck)
+    // landing starts exactly at the slab edge (no overlap = no z-fighting), top flush with the deck
+    const xEdge = -(A + r0 + .75);
+    box(G1, 1.6, .34, w + .3, M.conc, xEdge - .8, H1 + .04 - .17, 0);
+    let x = xEdge - 1.6, y = H1 + .04;
+    const flight = (nSteps) => {
+      const x0 = x, y0 = y;
+      for (let i = 0; i < nSteps; i++) {
+        y -= rise;
+        kit.put('exstep', x - tread / 2, y + rise - .08, 0);
+        x -= tread;
+      }
+      // sloped concrete waist slab under the treads
+      const run = x0 - x, h = y0 - y, len = Math.hypot(run, h);
+      const ws = box(G1, len, .22, w, M.conc, (x0 + x) / 2, (y0 + y) / 2 - .28, 0);
+      ws.rotation.z = Math.atan2(h, run);
+      // glass balustrades both sides, following the pitch
+      for (const zz of [-w / 2 - .02, w / 2 + .02]) {
+        const fr = strip([new THREE.Vector3(x0, y0, zz), new THREE.Vector3(x, y, zz)], .95, M.rail);
+        fr.castShadow = false; G1.add(fr);
+        const hr = box(G1, len, .05, .06, M.brass, (x0 + x) / 2, (y0 + y) / 2 + .98, zz);
+        hr.rotation.z = Math.atan2(h, run);
+      }
+    };
+    flight(15);
+    // mid landing on a concrete column
+    box(G1, 1.5, .3, w + .3, M.conc, x - .75, y - .15, 0);
+    box(G1, .45, y - H0 - .3, .45, M.conc, x - .75, H0 + (y - H0 - .3) / 2, 0);
+    for (const zz of [-w / 2 - .02, w / 2 + .02]) { const lr = strip([new THREE.Vector3(x, y, zz), new THREE.Vector3(x - 1.5, y, zz)], .95, M.rail); lr.castShadow = false; G1.add(lr); }
+    const lr2 = strip([new THREE.Vector3(x - 1.5, y, -w / 2), new THREE.Vector3(x - 1.5, y, w / 2)], .95, M.rail); lr2.castShadow = false; G1.add(lr2);
+    x -= 1.5;
+    // second flight turns 0° (straight run continues) — keep it straight for clarity
+    flight(15);
+    box(G1, 2.2, .1, w + .6, M.stone, x - 1.0, H0 + .05, 0, 0, false);  // bottom landing pad
   }
 
   // ---- concrete end caps: floor-1 height only (the tall open caps from the videos) ----

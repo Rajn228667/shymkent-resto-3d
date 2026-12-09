@@ -44,7 +44,7 @@ export function buildSite() {
     const tx = texLoader.load(url);
     tx.colorSpace = THREE.SRGBColorSpace;
     tx.anisotropy = 8;
-    const m = new THREE.Mesh(g2, new THREE.MeshStandardMaterial({ map: tx, roughness: .96 }));
+    const m = new THREE.Mesh(g2, new THREE.MeshStandardMaterial({ map: tx, color: 0xcdc8bd, roughness: .96 }));
     m.position.y = y; m.receiveShadow = true;
     G.add(m);
     return m;
@@ -198,8 +198,20 @@ export function buildSite() {
       }
     }
   };
+  // demolished: any old OSM structure on the development plot (footprint + 2 m) is not rendered,
+  // otherwise it pokes through the new building ("здание в здании")
+  const onPlot = (b) => {
+    let inside = 0;
+    for (const [x, z] of b.p) {
+      const [t, n] = W2F(x, z);
+      if (t > RESTO.t - RESTO.L / 2 - 2 && t < RESTO.t + RESTO.L / 2 + 2 && n > -0.5 && n < RESTO.n + RESTO.W / 2 + 2) inside++;
+    }
+    return inside / b.p.length > .3;
+  };
+  out.demolished = [];
   S.b.forEach((b, i) => {
     const isMega = b.n === 'Мега Планет', isTsum = b.n === 'ЦУМ';
+    if (!isMega && !isTsum && onPlot(b)) { out.demolished.push(b); return; }
     let h = Math.max(3.2, b.lv * 3.2), mats;
     if (isMega) { h = 22; mats = special(megaTex(false), megaTex(true), 1 / 16, 1 / 5.5); MEGA = b; }
     else if (isTsum) { h = 19; mats = special(tsumTex(false), tsumTex(true), 1 / 7, 1 / 4.75, 0x8a7d70); TSUM = b; }

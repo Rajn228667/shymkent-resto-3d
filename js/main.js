@@ -53,7 +53,7 @@ function updateEnv() {
 }
 
 // ---------- build the world ----------
-const site = buildSite();
+const site = buildSite(); window.__site = site;
 const resto = buildRestaurant();
 resto.kit.build();
 {
