@@ -356,15 +356,6 @@ export function buildRestaurant() {
     const cnc = box(G1, 4.6, .22, 1.9, M.conc, vx, 3.62, -11.85);
 
     // signage over main entrance
-    // big facade letters on the floor-2 concrete slab edge — reads from the avenue
-    {
-      const nmT = textTex([
-        { t: NAME + '  ·  РЕСТОРАН', f: '300 130px Georgia, serif', c: '#ffe9c4', y: 200 },
-      ], 2048, 300);
-      const nm = new THREE.Mesh(new THREE.PlaneGeometry(19, .88), signMat(nmT, 0xffcf8a));
-      nm.position.set(2, H1 - .46, -(r0 + 1.56)); nm.rotation.y = PI;
-      G2.add(nm);
-    }
     // french door pairs in the north (avenue) glazing — the full-length facade opens to the street
     for (const dx of [6, 18]) {
       makeDoor(G1, dx, y0, -10.98, 0, 1.9, 2.5, 2);
@@ -375,7 +366,7 @@ export function buildRestaurant() {
     // EXIT signs
     const exT = textTex([{ t: 'ВЫХОД', f: '700 90px "Segoe UI", sans-serif', c: '#30ff70', y: 120 }], 512, 220);
     const exM = signMat(exT, 0x30ff70);
-    for (const [x, z, ry] of [[-(L / 2) + .6, .8, PI / 2], [-8, -10.9, PI]]) {
+    for (const [x, z, ry] of [[-(L / 2) + .6, .8, PI / 2]]) {
       const sgn = new THREE.Mesh(new THREE.PlaneGeometry(.8, .34), exM);
       sgn.position.set(x, 2.75, z); sgn.rotation.y = ry; G1.add(sgn);
     }
@@ -418,8 +409,6 @@ export function buildRestaurant() {
       const q = per2[(i + 1) % per2.length], pr = per2[(i - 1 + per2.length) % per2.length];
       kit.put('mull2', p[0], H1 + gh2 / 2, p[1], -Math.atan2(q[1] - pr[1], q[0] - pr[0]));
     });
-    // bridge gate: double door in the north glazing
-    makeDoor(G2, BRX + 1, H1, -(r0 - .02), 0, 2.0, 2.5, 2);
 
     // --- interior fitout: dining zones, sofa lounge, bar ---
     railing(G2, [[

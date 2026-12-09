@@ -108,10 +108,12 @@ const texKitchen = ctex(256, 256, (g, w, h) => {
 const texConc = ctex(512, 512, (g, w, h) => {
   g.fillStyle = '#a29a8c'; g.fillRect(0, 0, w, h);
   noise(g, w, h, '#948c7e', .07, 9000);
-  g.strokeStyle = 'rgba(90,86,78,.35)'; g.lineWidth = 2;
+  g.strokeStyle = 'rgba(90,86,78,.22)'; g.lineWidth = 1.5;
   for (let i = 0; i <= 8; i++) { g.beginPath(); g.moveTo(i * 64, 0); g.lineTo(i * 64, h); g.stroke(); }
-  g.fillStyle = 'rgba(80,76,70,.4)';
-  for (let yy = 64; yy < h; yy += 128) for (let xx = 32; xx < w; xx += 128) { g.beginPath(); g.arc(xx, yy, 4, 0, 7); g.fill(); }
+  g.strokeStyle = 'rgba(90,86,78,.14)';
+  for (let i = 0; i <= 4; i++) { g.beginPath(); g.moveTo(0, i * 128, 0); g.lineTo(w, i * 128); g.stroke(); }
+  g.fillStyle = 'rgba(80,76,70,.22)';
+  for (let yy = 96; yy < h; yy += 192) for (let xx = 96; xx < w; xx += 192) { g.beginPath(); g.arc(xx, yy, 2.5, 0, 7); g.fill(); }
 }, [0.6, 0.6]);
 
 // ---------- materials ----------
@@ -322,28 +324,32 @@ export function signMat(tex, emissive = 0xffffff) {
 // realistic double/single leaf door: frame, hinges, pull handles, kick plates, threshold
 export function makeDoor(parent, x, y, z, ry, width = 1.8, height = 2.3, leafs = 2, frameMat = M.steel, leafMat = M.glass) {
   const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry; parent.add(g);
-  const fw = .09;
-  box(g, width + fw * 2, fw, fw * 1.7, frameMat, 0, height + fw / 2, 0);
-  box(g, fw, height, fw * 1.7, frameMat, -(width / 2 + fw / 2), height / 2, 0);
-  box(g, fw, height, fw * 1.7, frameMat, width / 2 + fw / 2, height / 2, 0);
-  box(g, width + fw * 2, .04, fw * 2.4, M.steel, 0, .02, 0, 0, false);
+  const fw = .08;
+  // perimeter frame: header + jambs + slim threshold
+  box(g, width + fw * 2, fw, fw * 1.6, frameMat, 0, height + fw / 2, 0);
+  box(g, fw, height, fw * 1.6, frameMat, -(width / 2 + fw / 2), height / 2, 0);
+  box(g, fw, height, fw * 1.6, frameMat, width / 2 + fw / 2, height / 2, 0);
+  box(g, width + fw * 2, .03, fw * 2, M.inox, 0, .015, 0, 0, false);
   const lw = width / leafs;
   for (let i = 0; i < leafs; i++) {
     const cx = -width / 2 + lw * (i + .5);
     const leaf = new THREE.Group(); leaf.position.set(cx, 0, 0); g.add(leaf);
-    const gl = box(leaf, lw - .06, height - .12, .04, leafMat, 0, height / 2, 0, 0, false);
+    // full-height glass pane
+    const gl = box(leaf, lw - .1, height - .18, .03, leafMat, 0, height / 2 - .02, 0, 0, false);
     gl.castShadow = false;
-    box(leaf, lw - .05, .09, .06, frameMat, 0, height - .08, 0);
-    box(leaf, lw - .05, .13, .06, frameMat, 0, .08, 0);
-    box(leaf, lw - .05, .45, .05, frameMat, 0, .36, 0);          // kick plate
-    box(leaf, .055, height - .1, .06, frameMat, -(lw - .05) / 2, height / 2, 0);
-    box(leaf, .055, height - .1, .06, frameMat, (lw - .05) / 2, height / 2, 0);
-    const hx = (i === 0 ? -1 : 1) * (lw / 2 - .05);
-    for (const hy of [.35, height / 2, height - .35]) box(leaf, .03, .12, .07, M.inox, hx, hy, .02);
-    const hd = (i === 0 ? 1 : -1) * (lw / 2 - .14);
-    box(leaf, .032, .55, .032, M.inox, hd, 1.1, .07);
-    box(leaf, .032, .032, .1, M.inox, hd, 1.36, .03);
-    box(leaf, .032, .032, .1, M.inox, hd, .84, .03);
+    // slim leaf rails: stiles + top rail + mid rail + bottom kick (250 mm, realistic)
+    box(leaf, lw - .08, .09, .05, frameMat, 0, height - .1, 0);
+    box(leaf, lw - .08, .07, .05, frameMat, 0, 1.02, 0);                       // mid rail at hand height
+    box(leaf, lw - .08, .25, .05, frameMat, 0, .16, 0);                        // kick plate 250 mm
+    box(leaf, .05, height - .14, .05, frameMat, -(lw - .05) / 2, height / 2, 0);
+    box(leaf, .05, height - .14, .05, frameMat, (lw - .05) / 2, height / 2, 0);
+    // long vertical pull handles both faces
+    const hd = (i === 0 ? 1 : -1) * (lw / 2 - .16);
+    for (const zz of [.05, -.05]) {
+      box(leaf, .03, .8, .03, M.inox, hd, 1.05, zz);
+      box(leaf, .03, .03, Math.abs(zz) + .04, M.inox, hd, 1.43, zz / 2);
+      box(leaf, .03, .03, Math.abs(zz) + .04, M.inox, hd, .67, zz / 2);
+    }
   }
   return g;
 }

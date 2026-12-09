@@ -11,7 +11,6 @@ import { renderer, scene, nightMats, PI, M } from './core.js';
 import { F2W, RESTO } from './geo.js';
 import { buildSite } from './site.js';
 import { buildRestaurant } from './restaurant.js';
-import { buildBridge } from './bridge.js';
 
 const MOBILE = matchMedia('(pointer:coarse)').matches || /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
 
@@ -56,7 +55,6 @@ function updateEnv() {
 // ---------- build the world ----------
 const site = buildSite();
 const resto = buildRestaurant();
-const bridge = buildBridge(resto.signW);
 resto.kit.build();
 {
   const c = new THREE.Color(); const pal = [0x2b2f3a, 0x8c2f2f, 0xe8e2d4, 0x3d5a80, 0x5b4a3a, 0x1f1f1f, 0xb8a07a];
@@ -69,13 +67,6 @@ for (const p of resto.interiorLights) {
   const pl = new THREE.PointLight(0xffb36b, 0, p.i, 2);
   pl.position.set(p.x, p.y, p.z);
   resto.R.add(pl);
-  interior.push(pl);
-}
-// bridge interior light
-{
-  const pl = new THREE.PointLight(0xcfe4ff, 0, 30, 2);
-  pl.position.set(bridge.len / 2, bridge.deckY + 2, 0);
-  bridge.B.add(pl);
   interior.push(pl);
 }
 
@@ -130,7 +121,6 @@ const CAMS = {
   overview: { p: fw(RC.t - 42, RC.n + 46, 34), t: fw(RC.t + 6, RC.n - 2, 7) },
   street: { p: fw(RC.t - 14, RC.n + 38, 2.4), t: fw(RC.t + 2, RC.n, 9) },
   entrance: { p: fw(RC.t - 16, RC.n + 21, 2.6), t: fw(RC.t - 8, RC.n + 3, 3.2) },
-  bridge: { p: fw(RC.t + 22, RC.n + 24, 12), t: fw(31, 55, 7) },
   tsum: { p: fw(RC.t + 6, RC.n - 68, 42), t: fw(RC.t, RC.n - 8, 4) },
   mega: { p: fw(RC.t + 2, RC.n + 56, 16), t: fw(RC.t, RC.n, 7) },
   f1in: { p: fw(RC.t + 8, RC.n + 2, 2.1), t: fw(RC.t - 6, RC.n - 1, 1.6) },
@@ -145,29 +135,28 @@ function jump(name) {
   controls.target.copy(c.t);
   controls.update();
   // floor-visibility side effects
-  if (name === 'f1in') applyFloors({ 1: true, 2: false, 3: false, roof: false, bridge: false });
-  else if (name === 'f2') applyFloors({ 1: true, 2: true, 3: false, roof: true, bridge: false });
-  else if (name === 'f3') applyFloors({ 1: true, 2: true, 3: true, roof: true, bridge: false });
-  else if (name !== 'exploded') applyFloors({ 1: true, 2: true, 3: true, roof: true, bridge: true });
+  if (name === 'f1in') applyFloors({ 1: true, 2: false, 3: false, roof: false});
+  else if (name === 'f2') applyFloors({ 1: true, 2: true, 3: false, roof: true});
+  else if (name === 'f3') applyFloors({ 1: true, 2: true, 3: true, roof: true});
+  else if (name !== 'exploded') applyFloors({ 1: true, 2: true, 3: true, roof: true});
   if (name === 'exploded') setExplode(true); else if (!explodeBtn.classList.contains('on')) setExplode(false);
   syncFloorButtons();
 }
 
 // ---------- floor visibility + exploded view ----------
-const vis = { 1: true, 2: true, 3: true, roof: true, bridge: true };
+const vis = { 1: true, 2: true, 3: true, roof: true};
 function applyFloors(v) {
   Object.assign(vis, v);
   resto.G1.visible = !!vis[1];
   resto.G2.visible = !!vis[2];
   resto.G3.visible = !!vis[3];
   resto.ROOF.visible = !!vis.roof;
-  bridge.group.visible = !!vis.bridge;
 }
 let explodeOn = false, exT = 0;
 function setExplode(on) {
   explodeOn = on;
   explodeBtn.classList.toggle('on', on);
-  if (on) applyFloors({ 1: true, 2: true, 3: true, roof: true });
+  if (on) applyFloors({ 1: true, 2: true, 3: true, roof: true});
 }
 function syncFloorButtons() {
   document.querySelectorAll('[data-floor]').forEach(b => b.classList.toggle('on', !!vis[b.dataset.floor]));
