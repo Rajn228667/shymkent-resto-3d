@@ -429,6 +429,7 @@ export function buildRestaurant() {
     for (const [x, z, ry] of [[-A - 1, -4.5, PI], [-A + 2, -4.5, PI], [-A + .5, -6.9, 0]]) kit.put('sofa', x, H1, z, ry);
     // planters + greenery along the perimeter inside the glass rail
     for (let x = -A + 1; x < A - 1; x += 4.4) for (const z of [-r0 + 1.0, r0 - 1.0]) {
+      if (z < 0 && x > -17 && x < -8.5) continue;   // plate stair runs here
       kit.put('planter', x, H1, z); kit.put('shrub', x, H1, z);
     }
     // festoon lights on slim posts across the open part (east half, no plate above)
@@ -448,7 +449,9 @@ export function buildRestaurant() {
       plPts.push([-A + Math.cos(a) * (r0 + .55), Math.sin(a) * (r0 + .55)]);
     }
     plPts.push([.8, r0 + .55]);
+    const PST = { x0: -16.1, x1: -9.2, z0: -10.5, z1: -8.9 };   // plate stair opening
     const plShape = shapeOf(plPts);
+    plShape.holes.push(new THREE.Path([[PST.x0, PST.z0], [PST.x1, PST.z0], [PST.x1, PST.z1], [PST.x0, PST.z1]].map(p => new THREE.Vector2(p[0], -p[1]))));
     const plate = extrude(plShape, .8, M.conc);
     plate.position.y = H2 - .8; plate.castShadow = plate.receiveShadow = true; G3.add(plate);
     // slim concrete columns carrying the plate (grid along its free edge + inside)
@@ -459,6 +462,55 @@ export function buildRestaurant() {
     // shaded premium lounge under the plate
     for (const [x, z, ry] of [[-4, -4.5, PI], [-7, -4.5, PI], [-5.5, -6.8, 0], [-4, 4.5, 0], [-7, 4.5, 0]]) kit.put('sofa', x, H1, z, ry);
     for (const [x, z] of [[-10, -5], [-12.5, 4], [-9, 5.5], [-11, 0]]) table4(x, H1, z, rnd() * 3, 'chair');
+    // ================= UPPER TERRACE on top of the rounded plate (acts as 3rd level) =================
+    {
+      // densified outline of the plate, inset .3 m — for deck + glass railing
+      const ring = [];
+      const add = (a, b) => { const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 1.6)); for (let i = 0; i < n; i++) ring.push([a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n]); };
+      const R = r0 + .25;
+      const capPts = []; for (let t = 0; t <= 16; t++) { const a = -PI / 2 - t / 16 * PI; capPts.push([-A + Math.cos(a) * R, Math.sin(a) * R]); }
+      add([.5, R], [.5, -R]);          // inner cut edge (facing the open terrace)
+      add([.5, -R], [-A, -R]);         // north edge
+      for (let i = 0; i < capPts.length - 1; i++) add(capPts[i], capPts[i + 1]);
+      add([-A, R], [.5, R]);           // south edge
+      ring.push(ring[0]);
+      // timber deck on the plate, with the stair opening
+      const dShape = shapeOf(ring);
+      dShape.holes.push(new THREE.Path([[PST.x0, PST.z0], [PST.x1, PST.z0], [PST.x1, PST.z1], [PST.x0, PST.z1]].map(p => new THREE.Vector2(p[0], -p[1]))));
+      const dk = extrude(dShape, .04, M.deck); dk.position.y = H2; dk.receiveShadow = true; G3.add(dk);
+      // glass railing around the whole plate edge, gap only over the stair arrival
+      railing(G3, railPts(ring, H2, () => true), 1.1);
+      // railing around the opening (3 sides; the low end x1 stays open to the stair)
+      railing(G3, [[
+        new THREE.Vector3(PST.x1, H2, PST.z1), new THREE.Vector3(PST.x0, H2, PST.z1),
+        new THREE.Vector3(PST.x0, H2, PST.z0), new THREE.Vector3(PST.x1, H2, PST.z0),
+      ]], 1.1);
+      // dining tables on top
+      for (let x = -A - 7; x <= -1; x += 3.2) for (const z of [-6.2, -3.1, 0, 3.1, 6.2]) {
+        if (Math.hypot(Math.max(0, -A - x), z) > r0 - 1.6) continue;
+        if (x > PST.x0 - 1.2 && x < PST.x1 + 1.2 && z < -5.5) continue;
+        table4(x, H2, z, rnd() * 3, (Math.round(x) & 1) ? 'chair' : 'chair2');
+      }
+      // planters along the edge + festoon bulbs on posts
+      for (const [x, z] of [[-2, -9.4], [-2, 9.4], [-8, 9.6], [-14, 9.6], [-A - 6, 6.5], [-A - 6, -6.5], [-A - 10.3, 0]]) { kit.put('pl2', x, H2, z); kit.put('shrub', x, H2 + .3, z); }
+      for (let x = -A - 6; x <= -2; x += 6) for (const z of [-4.6, 4.6]) kit.put('lpost', x, H2, z);
+      for (let x = -A - 6; x <= -2; x += .85) for (const z of [-4.6, 4.6]) kit.put('bulb', x, H2 + 3.2 - .3 * Math.sin(x / 2) ** 2, z);
+    }
+    // stair terrace (H1) -> top of the plate (H2), straight flight along the north edge, rising to the right
+    {
+      const w = 1.5, zc = (PST.z0 + PST.z1) / 2, nR = 24;
+      const y0 = H1 + .04, rise = (H2 + .04 - y0) / nR, tread = .28;
+      kit.def('pstep', new THREE.BoxGeometry(tread + .02, .16, w), M.conc);
+      let x = PST.x1 - .1, y = y0;
+      const xs = x, ys = y;
+      for (let i = 0; i < nR - 1; i++) { y += rise; kit.put('pstep', x - tread / 2, y - .08, zc); x -= tread; }
+      const run = xs - x, h = (H2 + .04) - ys, len = Math.hypot(run, h);
+      const ws = box(G3, len, .2, w, M.conc, (xs + x) / 2, (ys + H2) / 2 - .25, zc); ws.rotation.z = -Math.atan2(h, run);
+      for (const zz of [zc - w / 2 - .02, zc + w / 2 + .02]) {
+        const fr = strip([new THREE.Vector3(xs, ys, zz), new THREE.Vector3(PST.x0, H2 + .04, zz)], .95, M.rail); fr.castShadow = false; G3.add(fr);
+        const hr = box(G3, len, .05, .06, M.brass, (xs + PST.x0) / 2, (ys + H2) / 2 + .98, zz); hr.rotation.z = -Math.atan2(h, run);
+      }
+    }
     // warm strip lights under the plate edge
     for (const zz of [-r0 - .2, r0 + .2]) {
       const sp = strip([new THREE.Vector3(.6, H2 - .85, zz), new THREE.Vector3(-A - .5, H2 - .85, zz)], .05, M.warm);
