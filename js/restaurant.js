@@ -161,7 +161,20 @@ export function buildRestaurant() {
     box(G1, 3.0, .9, .1, M.inox, -0.5, y0 + 1.55, 3.42, 0, false);
     // corridor north wall z=2.2: solid except bar opening x -7.6..2
     wallPlain(G1, (-12.5 - 7.6) / 2, y0, 2.2, 0, 4.9, wH, .12, M.wallIn);
-    wallPlain(G1, (2 + 19.9) / 2, y0, 2.2, 0, 17.9, wH, .12, M.wallIn);
+    wallWithDoor(G1, (2 + 19.9) / 2, y0, 2.2, 0, 17.9, wH, 18 - (2 + 19.9) / 2, 1.2, .12, M.wallIn, 2.2);
+    // ---- dividing passage: the hall is split into two premises by a pair of walls (x 16.6 / 19.4);
+    //      the passage runs from the service corridor to the facade, with doors to the LEFT and RIGHT halves
+    {
+      const z0 = -10.85, z1 = 2.14, len = z1 - z0, zc = (z0 + z1) / 2;
+      for (const [wx, dz] of [[16.6, -4.2], [19.4, -4.2]]) {
+        // ry = PI/2 -> local +x runs towards -z
+        wallWithDoor(G1, wx, y0, zc, PI / 2, len, wH, -(dz - zc), 1.4, .16, M.wallIn, 2.3);
+      }
+      const pf = box(G1, 2.66, .03, len, M.marble, 18, y0 + .02, zc, 0, false); pf.receiveShadow = true;
+      // header over passage end at the glazing + ceiling light line
+      box(G1, 2.8, .12, len, M.wallIn, 18, y0 + wH + .06, zc, 0, false);
+      for (let z = z0 + 1.2; z < z1; z += 2.4) box(G1, .9, .03, .22, M.warm, 18, y0 + wH - .01, z, 0, false);
+    }
     // --- bar counter along the opening, back-bar shelves on kitchen wall ---
     const bar = box(G1, 9.2, 1.1, .85, M.wood, -2.8, y0 + .55, 1.75);
     box(G1, 9.5, .06, 1.05, M.marble, -2.8, y0 + 1.13, 1.75, 0, false);
@@ -275,13 +288,14 @@ export function buildRestaurant() {
       table4(x, y0, 1.1, 0, 'chair');
     }
     // two-seat squares along the panoramic north glass
-    for (let x = -6; x <= 22; x += 3.1) {
+    for (let x = -6; x <= 14; x += 3.1) {
       if (x > -10.5 && x < -5.5) continue;   // entrance zone
+      if (x > 15.0 && x < 21.0) continue;     // dividing passage
       table2(x, y0, -9.7, 0);
       table2(x, y0, -6.6, 0);
     }
     // east cap: VIP rounds + banquette curve
-    table4(20.8, y0, -2.5, .4, 'chair'); table4(21.8, y0, 1.8, .9, 'chair2'); table4(19.5, y0, 4.2, .2, 'chair');
+    table4(21.0, y0, -1.2, .4, 'chair'); table4(21.8, y0, 1.8, .9, 'chair2');
     // curved banquette along east glass
     kit.def('banq', new THREE.BoxGeometry(1.5, .5, .6).translate(0, .25, 0), M.fabric);
     kit.def('banqB', new THREE.BoxGeometry(1.5, .8, .18).translate(0, .75, 0), M.fabric);
@@ -291,8 +305,8 @@ export function buildRestaurant() {
       kit.put('banq', bx, y0, bz, -a + PI / 2); kit.put('banqB', bx + Math.cos(a) * .32, y0, bz + Math.sin(a) * .32, -a + PI / 2);
     }
     // east hall rounds (extended wing)
-    table4(17.5, y0, -4.4, .3, 'chair'); table4(20.5, y0, -4.6, .8, 'chair');
-    table4(23.2, y0, -2.0, .1, 'chair'); table4(18.6, y0, .6, .5, 'chair2');
+    table4(13.4, y0, -4.4, .3, 'chair'); table4(21.6, y0, -5.2, .8, 'chair');
+    table4(23.2, y0, -2.0, .1, 'chair'); table4(13.6, y0, -.6, .5, 'chair2');
     table4(23.6, y0, 2.8, .9, 'chair');
     // host desk at entrance
     box(G1, 1.5, 1.05, .55, M.marble, -8, y0 + .52, -8.3);
@@ -357,7 +371,7 @@ export function buildRestaurant() {
 
     // signage over main entrance
     // french door pairs in the north (avenue) glazing — the full-length facade opens to the street
-    for (const dx of [6, 18]) {
+    for (const dx of [6]) {
       makeDoor(G1, dx, y0, -10.98, 0, 1.9, 2.5, 2);
       box(G1, 2.2, .02, .9, M.fascia, dx, y0 + .02, -11.6, 0, false);
     }
@@ -667,6 +681,7 @@ export function buildRestaurant() {
       const x = -11 + rnd() * 33, z = -9.5 + rnd() * 10;
       if (x > STW.x0 - .5 && x < STW.x1 + .5 && z > STW.z0 - .5 && z < STW.z1 + .5) continue;
       if (x > -8.2 && x < 2.6 && z > .3) continue;
+      if (x > 16 && x < 20) continue;
       putP(x, H0, z);
     }
     putP(-8, H0, -4.1);  // host
