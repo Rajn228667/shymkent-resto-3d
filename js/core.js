@@ -104,6 +104,16 @@ const texKitchen = ctex(256, 256, (g, w, h) => {
   for (let i = 0; i <= 4; i++) { g.beginPath(); g.moveTo(i * 64, 0); g.lineTo(i * 64, h); g.stroke(); g.beginPath(); g.moveTo(0, i * 64); g.lineTo(w, i * 64); g.stroke(); }
 }, [0.3, 0.3]);
 
+// board-formed concrete texture: vertical plank joints + tie holes
+const texConc = ctex(512, 512, (g, w, h) => {
+  g.fillStyle = '#a29a8c'; g.fillRect(0, 0, w, h);
+  noise(g, w, h, '#948c7e', .07, 9000);
+  g.strokeStyle = 'rgba(90,86,78,.35)'; g.lineWidth = 2;
+  for (let i = 0; i <= 8; i++) { g.beginPath(); g.moveTo(i * 64, 0); g.lineTo(i * 64, h); g.stroke(); }
+  g.fillStyle = 'rgba(80,76,70,.4)';
+  for (let yy = 64; yy < h; yy += 128) for (let xx = 32; xx < w; xx += 128) { g.beginPath(); g.arc(xx, yy, 4, 0, 7); g.fill(); }
+}, [0.6, 0.6]);
+
 // ---------- materials ----------
 export const M = {
   paving: new THREE.MeshStandardMaterial({ map: texPaving, roughness: .92 }),
@@ -116,6 +126,8 @@ export const M = {
   louvre: new THREE.MeshStandardMaterial({ map: texLouvre, metalness: .75, roughness: .3, side: THREE.DoubleSide }),
   brass: new THREE.MeshStandardMaterial({ color: 0xb08a4f, metalness: 1, roughness: .28 }),
   bronze: new THREE.MeshStandardMaterial({ color: 0xa87f4e, metalness: .92, roughness: .3, side: THREE.DoubleSide }),
+  conc: new THREE.MeshStandardMaterial({ map: texConc, roughness: .82, side: THREE.DoubleSide }),
+  concDark: new THREE.MeshStandardMaterial({ map: texConc, color: 0x9d968a, roughness: .85, side: THREE.DoubleSide }),
   red: new THREE.MeshPhysicalMaterial({ color: 0xc8141c, metalness: .2, roughness: .15, clearcoat: 1, emissive: 0xff1010, emissiveIntensity: 0 }),
   white: new THREE.MeshStandardMaterial({ color: 0xf1eee8, roughness: .6 }),
   stone: new THREE.MeshStandardMaterial({ map: texStone, roughness: .7, side: THREE.DoubleSide }),

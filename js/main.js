@@ -129,7 +129,7 @@ const RC = { t: RESTO.t, n: RESTO.n };
 const CAMS = {
   overview: { p: fw(RC.t - 42, RC.n + 46, 34), t: fw(RC.t + 6, RC.n - 2, 7) },
   street: { p: fw(RC.t - 14, RC.n + 38, 2.4), t: fw(RC.t + 2, RC.n, 9) },
-  entrance: { p: fw(RC.t - 13, RC.n + 16, 2.0), t: fw(RC.t - 8, RC.n + 6, 2.5) },
+  entrance: { p: fw(RC.t - 16, RC.n + 21, 2.6), t: fw(RC.t - 8, RC.n + 3, 3.2) },
   bridge: { p: fw(RC.t + 22, RC.n + 24, 12), t: fw(31, 55, 7) },
   tsum: { p: fw(RC.t + 6, RC.n - 68, 42), t: fw(RC.t, RC.n - 8, 4) },
   mega: { p: fw(RC.t + 2, RC.n + 56, 16), t: fw(RC.t, RC.n, 7) },
@@ -137,7 +137,7 @@ const CAMS = {
   f2: { p: fw(RC.t - 16, RC.n + 3, RESTO.H1 + 1.8), t: fw(RC.t + 10, RC.n, RESTO.H1 + 1) },
   f3: { p: fw(RC.t + 1, RC.n - 4, RESTO.H2 + 1.8), t: fw(RC.t + 12, RC.n + 2, RESTO.H2 + .8) },
   top: { p: fw(RC.t + .5, RC.n + .5, 150), t: fw(RC.t, RC.n, 0) },
-  exploded: { p: fw(RC.t - 26, RC.n - 30, 26), t: fw(RC.t + 2, RC.n, 10) },
+  exploded: { p: fw(RC.t - 55, RC.n + 42, 48), t: fw(RC.t + 2, RC.n, 13) },
 };
 function jump(name) {
   const c = CAMS[name]; if (!c) return;
@@ -194,9 +194,7 @@ document.querySelectorAll('[data-time]').forEach(b => b.addEventListener('click'
   setTime(b.dataset.time);
   document.querySelectorAll('[data-time]').forEach(x => x.classList.toggle('on', x === b));
 }));
-let trafficOn = true, rotateOn = false;
-const trafficBtn = document.getElementById('traffic');
-trafficBtn.addEventListener('click', () => { trafficOn = !trafficOn; trafficBtn.classList.toggle('on', trafficOn); });
+let trafficOn = false, rotateOn = false;
 const rotateBtn = document.getElementById('rotate');
 rotateBtn.classList.remove('on');
 rotateBtn.addEventListener('click', () => { rotateOn = !rotateOn; rotateBtn.classList.toggle('on', rotateOn); });

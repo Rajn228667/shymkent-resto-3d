@@ -38,6 +38,7 @@ export function buildRestaurant() {
   kit.def('tbase', mergeGeometries([new THREE.CylinderGeometry(.04, .04, .73, 8).translate(0, .37, 0), new THREE.CylinderGeometry(.25, .28, .03, 20).translate(0, .015, 0)]), M.steel);
   kit.def('sqtop', new THREE.BoxGeometry(1.4, .05, .8).translate(0, .75, 0), M.wood);
   kit.def('planter', new THREE.BoxGeometry(1.2, .55, .5).translate(0, .27, 0), M.fascia);
+  kit.def('pl2', new THREE.BoxGeometry(1.7, .62, .62).translate(0, .31, 0), M.wood);
   const shrub = new THREE.IcosahedronGeometry(.42, 1); shrub.scale(1.3, .8, .7); shrub.translate(0, .75, 0);
   kit.def('shrub', shrub, M.plant);
   kit.def('pend', new THREE.SphereGeometry(.16, 12, 8), M.warm, false);
@@ -102,22 +103,21 @@ export function buildRestaurant() {
       kit.put('mull', p[0], H0 + gh / 2, p[1], -Math.atan2(q[1] - pr[1], q[0] - pr[0]));
     });
     G1.add(strip(per.map(p => new THREE.Vector3(p[0], 3.9, p[1])), .07, M.steel, true));
-    // load-bearing perimeter columns every ~8 m at the glass line (floor-2 edge beam bearing)
-    kit.def('pcol', new THREE.BoxGeometry(.22, gh, .3), M.bronze);
+    // monolithic frame: rectangular concrete columns every ~4.4 m at the perimeter line,
+    // glazing recessed inside them — exactly the system visible in the construction videos
+    kit.def('pcol', new THREE.BoxGeometry(.45, gh + .9, .55), M.conc);
     per.forEach((p, i) => {
-      if (i % 4) return;
       const q = per[(i + 1) % per.length], pr = per[(i - 1 + per.length) % per.length];
-      // inset 0.3 m towards the centroid so the column reads inside the glazing line
-      const l = Math.hypot(p[0], p[1]) || 1;
-      const ix = p[0] - p[0] / l * .3, iz = p[1] - p[1] / l * .3;
-      kit.put('pcol', ix, H0 + gh / 2, iz, -Math.atan2(q[1] - pr[1], q[0] - pr[0]));
+      kit.put('pcol', p[0], H0 + (gh + .9) / 2, p[1], -Math.atan2(q[1] - pr[1], q[0] - pr[0]));
     });
+    // glass recessed 0.35 inside the frame — rebuild the glazing line inset
+    gl1.position.y = 0;
     // fascia slab (floor-2 structure) — belongs visually to floor 1 edge, drawn here, lifted with G2 in explode
     const ceil = extrude(shapeOf(stad(L - .3, Wd0(W - .3), .5)), .05, M.wood);
     ceil.position.y = H1 - .98; G1.add(ceil);
     function Wd0(v) { return v; }
     // interior structural columns
-    kit.def('col', new THREE.CylinderGeometry(.28, .3, gh, 20), M.bronze);
+    kit.def('col', new THREE.CylinderGeometry(.32, .34, gh, 20), M.conc);
     for (const x of [-12, -4, 4, 12, 20]) for (const z of [-3, 0]) {
       if (x === -12 && z === -3) continue;   // stairwell edge
       kit.put('col', x, H0 + gh / 2, z);
@@ -344,19 +344,27 @@ export function buildRestaurant() {
   {
     kit.g = G1;
     const y0 = H0;
-    // MAIN entrance (street, north): protruding glass vestibule x -9.4..-6.6, z -7..-8.7
+    // MAIN entrance (street, north): double doors in the glazing line + portal frame,
+    // thin concrete canopy cantilevered from the frame — monolithic-language entrance
     const vx = -8;
-    box(G1, 3.0, .14, 1.9, M.alu, vx, 3.3, -11.85);                       // vestibule roof
-    for (const sx of [-9.35, -6.65]) {
-      const gl = box(G1, .05, 3.0, 1.8, M.glass, sx, 1.85, -11.85, 0, false); gl.castShadow = false;
-    }
-    makeDoor(G1, vx, .12, -12.72, 0, 2.0, 2.6, 2);                         // outer double door, faces street
-    makeDoor(G1, vx, y0, -11.02, 0, 2.0, 2.5, 2);                          // inner double door
+    makeDoor(G1, vx, y0, -11.02, 0, 2.2, 2.6, 2);                          // double door in the glass line
+    box(G1, .18, 3.3, .18, M.fascia, vx - 1.35, 1.65, -10.95);             // portal blades
+    box(G1, .18, 3.3, .18, M.fascia, vx + 1.35, 1.65, -10.95);
+    box(G1, 2.9, .3, .18, M.fascia, vx, 3.45, -10.95);                     // portal header
     box(G1, 2.2, .02, 1.1, M.fascia, vx, y0 + .02, -11.9, 0, false);       // mat well
-    // canopy + slim columns
-    const can = box(G1, 6.4, .18, 3.0, M.alu, vx, 4.35, -12.6);
-    for (const sx of [-10.6, -5.4]) cyl(G1, .06, .06, 4.3, M.alu, sx, 2.2, -13.9, 10);
+    // cantilevered concrete canopy slab + steel tension rods back to the slab edge
+    const cnc = box(G1, 4.6, .22, 1.9, M.conc, vx, 3.62, -11.85);
+
     // signage over main entrance
+    // big facade letters on the floor-2 concrete slab edge — reads from the avenue
+    {
+      const nmT = textTex([
+        { t: NAME + '  ·  РЕСТОРАН', f: '300 130px Georgia, serif', c: '#ffe9c4', y: 200 },
+      ], 2048, 300);
+      const nm = new THREE.Mesh(new THREE.PlaneGeometry(19, .88), signMat(nmT, 0xffcf8a));
+      nm.position.set(2, H1 - .46, -(r0 + 1.56)); nm.rotation.y = PI;
+      G2.add(nm);
+    }
     // french door pairs in the north (avenue) glazing — the full-length facade opens to the street
     for (const dx of [6, 18]) {
       makeDoor(G1, dx, y0, -10.98, 0, 1.9, 2.5, 2);
@@ -373,58 +381,57 @@ export function buildRestaurant() {
     }
   }
 
-  // ================= FLOOR 2 (open dining deck) =================
+  // ================= FLOOR 2 (dining level inside the concrete frame) =================
   const BRX = 3;   // bridge gate x (frame t = RESTO.t + 3 = 31)
   {
     kit.g = G2;
-    // structural slab + deck — with stairwell opening: build deck as ringShape minus hole
+    // --- monolithic floor slab: exposed concrete plate, edge flush with the frame ---
     const deckShape = shapeOf(stad(L + 1.5, W + 1.5, .4));
     deckShape.holes.push(new THREE.Path([
       new THREE.Vector2(STW.x0, -STW.z0), new THREE.Vector2(STW.x1, -STW.z0),
       new THREE.Vector2(STW.x1, -STW.z1), new THREE.Vector2(STW.x0, -STW.z1),
     ]));
-    const slab = extrude(deckShape, .9, M.alu);
+    const slab = extrude(deckShape, .9, M.conc);
     slab.position.y = H1 - .9; slab.castShadow = slab.receiveShadow = true; G2.add(slab);
-    const deckShape2 = shapeOf(stad(L + 1.4, W + 1.4, .4));
+    // timber floor finish inside
+    const deckShape2 = shapeOf(stad(L - .2, W - .2, .5));
     deckShape2.holes.push(new THREE.Path([
       new THREE.Vector2(STW.x0, -STW.z0), new THREE.Vector2(STW.x1, -STW.z0),
       new THREE.Vector2(STW.x1, -STW.z1), new THREE.Vector2(STW.x0, -STW.z1),
     ]));
-    const deck = extrude(deckShape2, .03, M.deck);
+    const deck = extrude(deckShape2, .03, M.wood);
     deck.position.y = H1; deck.receiveShadow = true; G2.add(deck);
-    // structural edge beam: continuous bronze rim carrying the deck perimeter
-    const beam = strip(stad(L + 1.45, W + 1.45, .4).map(p => new THREE.Vector3(p[0], H1 - .92, p[1])), .62, M.bronze, true);
-    beam.castShadow = true; G2.add(beam);
-    // warm light strip under slab edge
-    const stripMesh = strip(stad(L + 1.2, W + 1.2, .5).map(p => new THREE.Vector3(p[0], H1 - .92, p[1])), .03, M.warm, true);
-    G2.add(stripMesh);
-    // lamella fins (reference building, simplified)
-    for (const [y, o] of [[H1 - 1.35, 2.6], [H1 - 1.75, 2.0]]) {
-      const fin = extrude(ringShape(stad(L + o, W + o, .4), stad(L + .2, W + .2, .4)), .1, M.bronze);
-      fin.position.y = y; fin.castShadow = true; G2.add(fin);
-    }
-    // perimeter glass railing with gaps: bridge gate (north x 1..5), exterior stair arrival (west cap)
-    const STAIR_A1 = PI - .6;
-    const deckEdge = stad(L + 1.3, W + 1.3, 1.2);
-    railing(G2, railPts(deckEdge, H1, (p) => {
-      if (p[0] > BRX - 1.6 && p[0] < BRX + 1.6 && p[1] < -5) return false;
-      if (p[0] < -A) { const a = Math.atan2(p[1], p[0] + A); const aa = a < 0 ? a + 2 * PI : a; if (Math.abs(aa - STAIR_A1) < .3) return false; }
-      return true;
-    }));
-    // railing around stairwell opening
+
+    // --- perimeter concrete columns continuing the ground-floor grid ---
+    const per2 = stad(L, W, 2.0);
+    const gh2 = H2 - H1 - .9;
+    kit.def('pcol2', new THREE.BoxGeometry(.45, gh2 + .9, .55), M.conc);
+    per2.forEach((p, i) => {
+      const q = per2[(i + 1) % per2.length], pr = per2[(i - 1 + per2.length) % per2.length];
+      kit.put('pcol2', p[0], H1 + (gh2 + .9) / 2 - .45, p[1], -Math.atan2(q[1] - pr[1], q[0] - pr[0]));
+    });
+    // full-height glazing recessed between the columns (bridge gate gap at north x 1..5)
+    const gl2 = strip(per2.map(p => new THREE.Vector3(p[0], H1, p[1])), gh2, M.glass, true);
+    gl2.castShadow = false; G2.add(gl2);
+    kit.def('mull2', new THREE.BoxGeometry(.08, gh2, .13), M.steel);
+    per2.forEach((p, i) => {
+      const q = per2[(i + 1) % per2.length], pr = per2[(i - 1 + per2.length) % per2.length];
+      kit.put('mull2', p[0], H1 + gh2 / 2, p[1], -Math.atan2(q[1] - pr[1], q[0] - pr[0]));
+    });
+    // bridge gate: double door in the north glazing
+    makeDoor(G2, BRX + 1, H1, -(r0 - .02), 0, 2.0, 2.5, 2);
+
+    // --- interior fitout: dining zones, sofa lounge, bar ---
     railing(G2, [[
       new THREE.Vector3(STW.x0, H1, STW.z1), new THREE.Vector3(STW.x1, H1, STW.z1),
       new THREE.Vector3(STW.x1, H1, STW.z0), new THREE.Vector3(STW.x0, H1, STW.z0),
       new THREE.Vector3(STW.x0, H1, STW.z1),
     ]], 1.05);
-    // dining zones: tables avoiding drum / spiral / stairwell / bridge gate
-    const cols3 = [...Array(6)].map((_, i) => { const a = i / 6 * 2 * PI + PI / 6; return [T3.cx + Math.cos(a) * (T3.rx - 1.3), Math.sin(a) * (T3.rz - 1.3)]; });
-    for (let x = -A - 3; x <= A + 2; x += 3.1) for (const z of [-3.9, 0, 3.9]) {
+    for (let x = -A - 3; x <= A + 2; x += 3.1) for (const z of [-6.8, -3.9, 0, 3.9, 6.8]) {
       if (Math.abs(x - BRX) < 2.4 && z < -1) continue;
       if (Math.hypot(x - SPX, z) < 2.9) continue;
-      if (cols3.some(c => Math.hypot(x - c[0], z - c[1]) < 1.5)) continue;
       if (x > STW.x0 - 1 && x < STW.x1 + 1 && z > STW.z0 - 1.2 && z < STW.z1 + 1.2) continue;
-      if (Math.hypot(Math.max(0, Math.abs(x) - A), z) > r0 - 1.3) continue;
+      if (Math.hypot(Math.max(0, Math.abs(x) - A), z) > r0 - 1.6) continue;
       table4(x, H1, z, 0, (Math.round(x) & 1) ? 'chair' : 'chair2');
     }
     // sofa lounge zone (west-centre)
@@ -436,84 +443,84 @@ export function buildRestaurant() {
     ]), M.fabric2);
     for (const [x, z, ry] of [[-8, 2.2, PI], [-5.4, 2.2, PI], [-6.7, 4.6, 0]]) kit.put('sofa', x, H1, z, ry);
     box(G2, 1.2, .4, .6, M.wood, -6.7, H1 + .2, 3.4);
-    // outdoor bar near drum
+    // floor-2 bar with back shelf
     box(G2, 4.2, 1.1, .8, M.wood, 6, H1 + .55, 4.9);
     box(G2, 4.4, .06, 1.0, M.marble, 6, H1 + 1.13, 4.9, 0, false);
     for (let i = 0; i < 4; i++) kit.put('stool', 4.6 + i * .95, H1, 3.9);
-    // planters + shrubs along edges
-    for (let x = -A + 1; x < A - 12; x += 4.2) for (const z of [-r0 - .15, r0 + .15]) {
+    // planters along the glazing line
+    for (let x = -A + 1; x < A - 2; x += 4.2) for (const z of [-r0 + 1.1, r0 - 1.1]) {
       if (Math.abs(x - BRX) < 3 && z < 0) continue;
-      kit.put('planter', x, H1, z * .97); kit.put('shrub', x, H1, z * .97);
+      if (Math.hypot(x - SPX, z) < 2.9) continue;
+      kit.put('planter', x, H1, z); kit.put('shrub', x, H1, z);
     }
-    // string lights
-    for (let x = -A - 4; x <= SPX - 2; x += .7) for (const z of [-2, 2]) kit.put('bulb', x, H1 + 3.3 - .25 * Math.sin((x + A) / 3.1 * PI) ** 2, z);
-    kit.def('lpost', new THREE.CylinderGeometry(.05, .05, 3.4, 8).translate(0, 1.7, 0), M.steel);
-    for (let x = -A - 4; x <= SPX - 2; x += 6.2) for (const z of [-2, 2]) kit.put('lpost', x, H1, z);
+    // ceiling: track pendants rows hanging from the roof slab
+    for (let x = -A - 2; x <= A; x += 3.4) for (const z of [-4.5, 0, 4.5]) {
+      if (Math.hypot(x - SPX, z) < 2.6) continue;
+      kit.put('pend', x, H2 - 2.0, z);
+    }
+    // interior columns continue
+    kit.def('colF2', new THREE.CylinderGeometry(.3, .32, gh2, 18), M.conc);
+    for (const x of [-12, -4, 4, 12, 20]) for (const z of [-3, 0]) {
+      if (x === -12 && z === -3) continue;
+      if (Math.hypot(x - SPX, z) < 2.2) continue;
+      kit.put('colF2', x, H1 + gh2 / 2, z);
+    }
   }
 
-  // roof removed per client: floor 2 is a fully open-air deck (ROOF group kept for the UI toggle)
-
-  // ================= FLOOR 3 (premium terrace on glass drum) =================
+  // ================= ROOF PLATE + FLOOR 3 (open rooftop terrace) =================
   {
     kit.g = G3;
-    const oval = ellipse(T3.cx, 0, T3.rx, T3.rz, 72);
-    const sl = extrude(shapeOf(oval), .5, M.alu);
-    sl.position.y = H2 - .5; sl.castShadow = sl.receiveShadow = true; G3.add(sl);
-    const dk = extrude(shapeOf(ellipse(T3.cx, 0, T3.rx - .05, T3.rz - .05, 72)), .03, M.deck);
-    dk.position.y = H2; dk.receiveShadow = true; G3.add(dk);
-    G3.add(strip(ellipse(T3.cx, 0, T3.rx - .3, T3.rz - .3, 64).map(p => new THREE.Vector3(p[0], H2 - .52, p[1])), .03, M.warm, true));
-    // glass drum + silver rings (the reference-building cylinder)
-    const drum = ellipse(T3.cx, 0, T3.rx - .9, T3.rz - .9, 72);
-    const drumGlass = strip(drum.map(p => new THREE.Vector3(p[0], H1, p[1])), H2 - H1 - .5, M.glass, true);
-    drumGlass.castShadow = false; G3.add(drumGlass);
-    for (let y = H1 + 1.15; y < H2 - .6; y += 1.15) G3.add(strip(ellipse(T3.cx, 0, T3.rx - .85, T3.rz - .85, 72).map(p => new THREE.Vector3(p[0], y, p[1])), .12, M.bronze, true));
-    // drum interior: feature stair visible through glass + green wall
-    box(G3, 3.4, 3.4, .3, M.plant, T3.cx + 1.5, H1 + 1.9, 1.8, .4, false);
-    // structural columns ring
-    kit.def('col3', new THREE.CylinderGeometry(.22, .22, H2 - H1, 16).translate(0, (H2 - H1) / 2, 0), M.bronze);
-    for (let i = 0; i < 6; i++) { const a = i / 6 * 2 * PI + PI / 6; kit.put('col3', T3.cx + Math.cos(a) * (T3.rx - 1.3), H1, Math.sin(a) * (T3.rz - 1.3)); }
-    // panoramic railing
-    railing(G3, railPts(ellipse(T3.cx, 0, T3.rx - .15, T3.rz - .15, 56), H2, p => !(p[0] < T3.cx - T3.rx + 1.8 && Math.abs(p[1]) < 1.1)));
-    // seating: covered zone under canopy + open-air high tables at the rim
-    for (let i = 0; i < 6; i++) { const a = i / 6 * 2 * PI; table4(T3.cx + Math.cos(a) * 4.3, H2, Math.sin(a) * 3.3, a); }
-    table4(T3.cx + .3, H2, 0, PI / 4, 'chair2');
-    // premium bar on the terrace
-    box(G3, 3.6, 1.1, .8, M.wood, T3.cx + 4.6, H2 + .55, -3.4, .5);
-    box(G3, 3.8, .06, 1.0, M.marble, T3.cx + 4.6, H2 + 1.13, -3.4, .5, false);
-    for (let i = 0; i < 3; i++) kit.put('stool', T3.cx + 3.5 + i * 1.0, H2, -4.4);
-    // open pergola over the covered seating zone: posts ring + radial beams + slats (no solid roof)
-    kit.def('cpost', new THREE.CylinderGeometry(.06, .06, 3.3, 8).translate(0, 1.65, 0), M.alu);
-    for (let i = 0; i < 8; i++) { const a = i / 8 * 2 * PI; kit.put('cpost', T3.cx + Math.cos(a) * (T3.rx - .6), H2, Math.sin(a) * (T3.rz - .6)); }
-    // perimeter ring beam + radial rafters + cross slats
-    G3.add(strip(ellipse(T3.cx, 0, T3.rx - .55, T3.rz - .55, 64).map(p => new THREE.Vector3(p[0], H2 + 3.28, p[1])), .1, M.alu, true));
-    kit.def('raft', new THREE.BoxGeometry(.09, .12, 1), M.alu);
-    for (let i = 0; i < 16; i++) {
-      const a = i / 16 * 2 * PI;
-      const len = Math.hypot(Math.cos(a) * (T3.rx - .5), Math.sin(a) * (T3.rz - .5)) * 2;
-      const o = new THREE.Object3D();
-      o.position.set(T3.cx, H2 + 3.3, 0); o.rotation.y = -a; o.scale.set(1, 1, len); o.updateMatrix();
-      kit.add('raft', o.matrix.clone());
+    // --- monolithic roof slab with exposed concrete edge, parapet, hatch over the spiral ---
+    const roofShape = shapeOf(stad(L + 1.5, W + 1.5, .4));
+    roofShape.holes.push(new THREE.Path(
+      ellipse(0, 0, 1.35, 1.35, 20).map(([ex, ez]) => new THREE.Vector2(SPX + 1.1 + ex, -(ez)))
+    ));
+    const rslab = extrude(roofShape, .9, M.conc);
+    rslab.position.y = H2 - .9; rslab.castShadow = rslab.receiveShadow = true; G3.add(rslab);
+    // concrete parapet around the roof edge + glass railing above it
+    const parapet = extrude(ringShape(stad(L + 1.5, W + 1.5, .4), stad(L + .9, W + .9, .4)), .55, M.conc);
+    parapet.position.y = H2; parapet.castShadow = true; G3.add(parapet);
+    const rr = stad(L + 1.15, W + 1.15, 1.2);
+    railing(G3, railPts(rr, H2 + .55, () => true), .62);
+    // terrace timber deck zones (west half + east half around the spiral hatch)
+    for (const [dx, dw] of [[-A / 2 - 3.5, A - 6], [A / 2 + 2.5, A - 8]]) {
+      const tdk = box(G3, dw, .06, W - 4.5, M.deck, dx, H2 + .03, 0, 0, false);
+      tdk.receiveShadow = true;
     }
-    // concentric wooden slat rings — radial pergola, every ring supported by rafters
-    for (let k = 1; k <= 5; k++) {
-      const fr = k / 5.6;
-      G3.add(strip(ellipse(T3.cx, 0, (T3.rx - .55) * fr, (T3.rz - .55) * fr, 48).map(p => new THREE.Vector3(p[0], H2 + 3.42, p[1])), .05, M.wood, true));
+    // premium terrace bar (east)
+    box(G3, 3.8, 1.1, .8, M.wood, 14, H2 + .55, -5.5);
+    box(G3, 4.0, .06, 1.0, M.marble, 14, H2 + 1.13, -5.5, 0, false);
+    for (let i = 0; i < 3; i++) kit.put('stool', 13.2 + i * 1.0, H2, -6.6);
+    // dining tables on the terrace
+    for (const [x, z] of [[-14, -4], [-10.5, 3], [-7, -5.5], [-16.5, 2.5], [-4, 4.5], [1, -5], [5.5, 4], [9, -4.5], [12.5, 3], [17, -1], [20, 3.5], [21.5, -3.5]]) {
+      if (Math.hypot(x - (SPX + 1.1), z) < 2.3) continue;
+      table4(x, H2, z, rnd() * 3, (Math.round(x) & 1) ? 'chair' : 'chair2');
     }
-    // festoon bulbs on the posts ring
-    for (let i = 0; i < 40; i++) { const a = i / 40 * 2 * PI; kit.put('bulb', T3.cx + Math.cos(a) * (T3.rx - .7), H2 + 3.0, Math.sin(a) * (T3.rz - .7)); }
-    // planters + drainage channel ring
-    kit.def('pl2', new THREE.BoxGeometry(.9, .5, .9).translate(0, .25, 0), M.fascia);
-    for (let i = 0; i < 6; i++) {
-      const a = i / 6 * 2 * PI + PI / 6;
-      kit.put('pl2', T3.cx + Math.cos(a) * (T3.rx - 1.1), H2, Math.sin(a) * (T3.rz - 1.1));
-      kit.put('shrub', T3.cx + Math.cos(a) * (T3.rx - 1.1), H2 + .3, Math.sin(a) * (T3.rz - 1.1));
+    // rectangular timber pergola over the west terrace — posts, beams, slats
+    {
+      const px0 = -A - 2, px1 = -6, pz0 = -6.5, pz1 = 6.5;
+      kit.def('pgpost', new THREE.BoxGeometry(.22, 3.2, .22), M.bronze);
+      for (const xx of [px0 + .6, (px0 + px1) / 2, px1 - .6]) for (const zz of [pz0 + .5, pz1 - .5]) kit.put('pgpost', xx, H2, zz);
+      for (const zz of [pz0 + .5, pz1 - .5]) box(G3, px1 - px0, .22, .2, M.wood, (px0 + px1) / 2, H2 + 3.24, zz, 0, true);
+      for (const xx of [px0 + .6, (px0 + px1) / 2, px1 - .6]) box(G3, .2, .2, pz1 - pz0, M.wood, xx, H2 + 3.1, 0, 0, true);
+      kit.def('pslat', new THREE.BoxGeometry(.14, .09, pz1 - pz0 + .6), M.wood);
+      for (let xx = px0 + .8; xx < px1 - .4; xx += .75) kit.put('pslat', xx, H2 + 3.38, 0);
+      // festoon bulbs under the pergola
+      for (let xx = px0 + 1.2; xx < px1 - .5; xx += 1.1) for (const zz of [-3, 0, 3]) kit.put('bulb', xx, H2 + 2.9, zz);
     }
-    const drain = strip(ellipse(T3.cx, 0, T3.rx - .45, T3.rz - .45, 64).map(p => new THREE.Vector3(p[0], H2 + .005, p[1])), .012, M.dark, true);
-    drain.scale.y = 1; G3.add(drain);
-    // spiral stair 2 -> 3
+    // planters + greenery along the parapet
+    for (let x = -A + 1; x < A - 2; x += 4.6) for (const z of [-r0 + 1.5, r0 - 1.5]) {
+      if (Math.hypot(x - (SPX + 1.1), z) < 2.2) continue;
+      kit.put('pl2', x, H2, z); kit.put('shrub', x, H2 + .3, z);
+    }
+    // roof service volume: stair bulkhead + hvac blocks near east cap (realistic roofscape)
+    box(G3, 3.2, 1.6, 2.4, M.conc, A - 1.5, H2 + .8, 0);
+    box(G3, 1.8, .8, 1.2, M.inox, A - 5.5, H2 + .4, 3.2);
+    box(G3, 1.8, .8, 1.2, M.inox, A - 5.5, H2 + .4, -3.2);
+    // spiral stair floor2 -> roof (through the hatch)
     const rise = H2 - H1, n = 30;
     kit.def('spstep', new THREE.BoxGeometry(1.25, .06, .42).translate(.75, 0, 0), M.wood);
-    kit.def('spPole', new THREE.CylinderGeometry(.1, .1, rise + 1.1, 12).translate(0, (rise + 1.1) / 2, 0), M.steel);
+    kit.def('spPole', new THREE.CylinderGeometry(.1, .1, rise + 2.2, 12).translate(0, (rise + 2.2) / 2, 0), M.steel);
     kit.put('spPole', SPX, H1, 0);
     const hel = [];
     for (let i = 0; i < n; i++) {
@@ -522,55 +529,54 @@ export function buildRestaurant() {
       hel.push(new THREE.Vector3(SPX + Math.cos(a) * 1.4, H1 + (i + 1) * rise / n + .95, Math.sin(a) * 1.4));
     }
     G3.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(hel), 100, .03, 6), M.brass));
-    const spRail = strip(hel.map(p => new THREE.Vector3(p.x, p.y - .95, p.z)), .9, M.rail);
+    const spRail = strip(hel.map(pp => new THREE.Vector3(pp.x, pp.y - .95, pp.z)), .9, M.rail);
     spRail.castShadow = false; G3.add(spRail);
-    const land = new THREE.Mesh(new THREE.BoxGeometry(1.6, .1, 2.2), M.deck);
-    land.position.set(SPX + 1.3, H2 - .05, 0); land.castShadow = true; G3.add(land);
   }
 
-  // ---- exterior curved stair: street -> floor 2 (west end) ----
-  const STAIR_A0 = 3 * PI / 2 - .15, STAIR_A1 = PI - .6;
+  // ---- concrete end caps: solid monolithic blades with vertical slit openings ----
+  // (the board-formed shear walls visible in the construction videos)
   {
-    kit.g = G2;
-    const Rin = r0 + .9, Rout = Rin + 1.7, n = 40, cxr = -A;
-    kit.def('cstep', new THREE.BoxGeometry(Rout - Rin, .1, 1).translate((Rin + Rout) / 2, 0, 0), M.stone);
-    const outer = [], arc = Math.abs(STAIR_A1 - STAIR_A0) / n * (Rin + Rout) / 2;
-    for (let i = 0; i < n; i++) {
-      const a = STAIR_A0 + (i + .5) / n * (STAIR_A1 - STAIR_A0), y = H0 + (i + 1) * (H1 - H0) / n;
-      const o = new THREE.Object3D(); o.position.set(cxr, y, 0); o.rotation.y = -a; o.scale.set(1, 1, arc * 1.05); o.updateMatrix();
-      kit.add('cstep', o.matrix.clone());
-      outer.push(new THREE.Vector3(cxr + Math.cos(a) * (Rout - .05), y, Math.sin(a) * (Rout - .05)));
+    kit.g = G1;
+    const capZone = (sign) => {
+      // collect the stadium outline points on the cap arc (|x| beyond the straight section)
+      const pts = stad(L, W, .8).filter(pp => sign > 0 ? pp[0] > A - .1 : pp[0] < -A + .1);
+      return pts;
+    };
+    for (const sign of [1, -1]) {
+      const pts = capZone(sign);
+      // panels between slit gaps: walk the arc and emit 2.3 m solid panels with .7 m slits
+      let acc = [], mode = 1; // 1 = solid collecting
+      const panels = [], slits = [];
+      let dist = 0, target = 2.3;
+      for (let i = 1; i < pts.length; i++) {
+        const d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+        dist += d;
+        if ((mode === 1 && dist >= 2.3) || (mode === 0 && dist >= .7)) {
+          (mode === 1 ? panels : slits).push([pts[i - 1], pts[i]]);
+          mode = 1 - mode; dist = 0;
+        }
+      }
+      // build full-height concrete blades at the cap line, with slit gaps left open
+      // simpler robust read: continuous wall at floor heights pierced by slit recesses —
+      // build as floor-height panels per floor so glass behind is covered
+      const cover = (y0, hgt) => {
+        let run = [];
+        const flush = () => { if (run.length > 1) { const w = strip(run.map(pp => new THREE.Vector3(pp[0], y0, pp[1])), hgt, M.conc); w.castShadow = true; (y0 < H1 ? G1 : G2).add(w); } run = []; };
+        let d2 = 0;
+        for (let i = 1; i < pts.length; i++) {
+          const d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+          d2 += d;
+          const inSlit = (d2 % 3.0) > 2.3;
+          if (inSlit) { flush(); } else { if (!run.length) run.push(pts[i - 1]); run.push(pts[i]); }
+        }
+        flush();
+      };
+      cover(H0, H1 - H0 - .9);   // ground floor blade
+      cover(H1, H2 - H1 - .9);   // floor-2 blade
+      // blade head rising above the roof parapet (the vertical accent from the videos)
+      const head = strip(pts.filter((_, i2) => i2 % 2 === 0).map(pp => new THREE.Vector3(pp[0], H2 + .55, pp[1])), 1.15, M.conc);
+      head.castShadow = true; G3.add(head);
     }
-    const stRail = strip(outer, 1.0, M.rail); stRail.castShadow = false; G2.add(stRail);
-    G2.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(outer.map(p => p.clone().setY(p.y + 1.0))), 100, .03, 6), M.brass));
-    const str = [];
-    for (let i = 0; i <= 50; i++) { const a = STAIR_A0 + i / 50 * (STAIR_A1 - STAIR_A0); str.push(new THREE.Vector3(cxr + Math.cos(a) * (Rout + .02), H0 + i / 50 * (H1 - H0) - .5, Math.sin(a) * (Rout + .02))); }
-    G2.add(strip(str, .55, M.alu));
-    kit.def('scol', new THREE.CylinderGeometry(.12, .12, 1, 10).translate(0, .5, 0), M.alu);
-    for (let k = 1; k < 5; k++) {
-      const a = STAIR_A0 + k / 5 * (STAIR_A1 - STAIR_A0), y = H0 + k / 5 * (H1 - H0);
-      const o = new THREE.Object3D();
-      o.position.set(cxr + Math.cos(a) * (Rin + Rout) / 2, 0, Math.sin(a) * (Rin + Rout) / 2);
-      o.scale.set(1, y - .1, 1); o.updateMatrix();
-      kit.add('scol', o.matrix.clone());
-    }
-    const la = STAIR_A1;
-    const land = new THREE.Mesh(new THREE.BoxGeometry(2.4, .12, 2.2), M.stone);
-    land.position.set(cxr + Math.cos(la) * (Rin + .5), H1 - .04, Math.sin(la) * (Rin + .5)); land.rotation.y = -la;
-    land.castShadow = true; G2.add(land);
-    // planters along the street frontage
-    for (let i = 0; i < 8; i++) { kit.put('planter', -6 + i * 3.4, 0, -r0 - 3.2, 0); kit.put('shrub', -6 + i * 3.4, 0, -r0 - 3.2, rnd() * 3); }
-  }
-
-  // ---- signage ----
-  const wideT = textTex([{ t: NAME + '  ·  RESTAURANT', f: '400 84px Georgia, serif', c: '#f3dcae', y: 68 }], 2048, 128);
-  const signW = signMat(wideT, 0xffcf8a);
-  const pyT = textTex([{ t: NAME, f: '300 118px Georgia, serif', c: '#2a2420', y: 110 }, { t: 'RESTAURANT · ШЫМКЕНТ', f: '400 34px "Segoe UI", sans-serif', c: '#2a2420', y: 200 }], 1024, 256);
-  const signP = signMat(pyT, 0x000000);
-  {
-    const s1 = new THREE.Mesh(new THREE.PlaneGeometry(22, .7), signW);
-    s1.position.set(-1, H1 - .55, -(r0 + 1.6)); s1.rotation.y = PI; G2.add(s1);
-    out.signW = signW;
   }
 
   // ================= TSUM entrance pair + covered gallery =================
@@ -670,7 +676,11 @@ export function buildRestaurant() {
       putP(x, H1, z);
     }
     kit.g = G3;
-    for (let i = 0; i < 9; i++) { const a = rnd() * 2 * PI; putP(T3.cx + Math.cos(a) * 5.4, H2, Math.sin(a) * 4.4); }
+    for (let i = 0; i < 9; i++) {
+      const x = -A + 2 + rnd() * (L - 10), z = (rnd() - .5) * (W - 8);
+      if (Math.hypot(x - (SPX + 1.1), z) < 2.2) continue;
+      putP(x, H2, z);
+    }
   }
 
   // interior lights anchors (positions in restaurant-local space)

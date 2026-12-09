@@ -382,48 +382,8 @@ export function buildSite() {
   tk.build();
   { const c = new THREE.Color(); if (tk.parts.crown.meshes) for (const im of tk.parts.crown.meshes) for (let i = 0; i < im.count; i++) { c.setHSL(.24 + rnd() * .06, .45 + rnd() * .15, .26 + rnd() * .1); im.setColorAt(i, c); } }
 
-  // ---------- parked cars along the service entrance + Mega forecourt ----------
-  // (static, simple boxes instanced with the moving-car geometry below)
-
-  // ---------- moving cars on the measured lanes ----------
-  const carGeo = mergeGeometries([
-    new THREE.BoxGeometry(4.4, .62, 1.82).translate(0, .6, 0),
-    new THREE.BoxGeometry(2.3, .1, 1.6).translate(-.25, 1.47, 0),
-  ]);
-  const cabGeo = new THREE.CylinderGeometry(.8, 1.15, .55, 4, 1).rotateY(PI / 4).scale(1.45, 1, .95).translate(-.25, 1.18, 0);
-  const wheelGeo = mergeGeometries([[-1.35, .82], [1.35, .82], [-1.35, -.82], [1.35, -.82]].map(([x, z]) => new THREE.CylinderGeometry(.34, .34, .24, 14).rotateX(PI / 2).translate(x, .34, z)));
-  function laneStraight(n, dirSign) {
-    const a = F2W(ct0, n), b = F2W(ct1, n);
-    const pts = dirSign > 0 ? [a, b] : [b, a];
-    const l = Math.hypot(pts[1][0] - pts[0][0], pts[1][1] - pts[0][1]);
-    return { seg: [{ a: pts[0], b: pts[1], l, s: 0 }], tot: l };
-  }
-  const lanes = [];
-  for (const n of [41.75, 45.25, 48.75]) lanes.push(laneStraight(n, +1));   // south carriageway, eastbound
-  for (const n of [55.25, 58.75, 62.25]) lanes.push(laneStraight(n, -1));  // north carriageway, westbound
-  const cars = [];
-  lanes.forEach(ln => { for (let i = 0; i < (MOBILE ? 9 : 15); i++) cars.push({ ln, s: rnd() * ln.tot, v: 10 + rnd() * 6 }); });
-  const carIM = new THREE.InstancedMesh(carGeo, new THREE.MeshStandardMaterial({ metalness: .6, roughness: .3 }), cars.length);
-  carIM.castShadow = true; G.add(carIM);
-  const cabIM = new THREE.InstancedMesh(cabGeo, new THREE.MeshStandardMaterial({ color: 0x0d1116, metalness: .9, roughness: .08 }), cars.length);
-  G.add(cabIM);
-  const whIM = new THREE.InstancedMesh(wheelGeo, new THREE.MeshStandardMaterial({ color: 0x111111, roughness: .8 }), cars.length);
-  G.add(whIM);
-  { const c = new THREE.Color(); const pal = [0xffffff, 0x111111, 0xb9bcc0, 0x24324a, 0x6b6e72, 0x7a1d1d, 0xe9e6dd, 0x2d3d2f]; cars.forEach((_, i) => { c.set(pal[i % pal.length]); carIM.setColorAt(i, c); }); }
-  const dummy = new THREE.Object3D();
-  function updCars(dt) {
-    cars.forEach((c, i) => {
-      c.s = (c.s + c.v * dt) % c.ln.tot;
-      const sg = c.ln.seg[0], t = c.s / sg.l;
-      dummy.position.set(sg.a[0] + (sg.b[0] - sg.a[0]) * t, .12, sg.a[1] + (sg.b[1] - sg.a[1]) * t);
-      dummy.rotation.y = -Math.atan2(sg.b[1] - sg.a[1], sg.b[0] - sg.a[0]);
-      dummy.updateMatrix();
-      carIM.setMatrixAt(i, dummy.matrix); cabIM.setMatrixAt(i, dummy.matrix); whIM.setMatrixAt(i, dummy.matrix);
-    });
-    carIM.instanceMatrix.needsUpdate = cabIM.instanceMatrix.needsUpdate = whIM.instanceMatrix.needsUpdate = true;
-  }
-  updCars(0);
-  out.updCars = updCars;
+  // traffic removed per client decision (cleaner scene + performance)
+  out.updCars = () => {};
 
   // ---------- people on sidewalks, crossing, forecourt ----------
   const pk = new Kit(G);
