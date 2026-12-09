@@ -31,7 +31,7 @@ export const RESTO = {
   t: 28, n: 12,          // centre in frame — tight to TSUM: south face at n = 1
   L: 52, W: 22,          // footprint — full strip frontage AND depth, attached to TSUM
   northFace: 23, southFace: 1,
-  H0: 0.35, H1: 6.8, H2: 12.4, fasciaH: 5.6,
+  H0: 0.35, H1: 5.6, H2: 9.9, fasciaH: 4.6,
 };
 // TSUM forecourt fountains — measured from the real 2GIS z18 map by pixel scan (see SITE_MEASUREMENTS)
 export const FOUNTAIN = { pools: [

@@ -372,233 +372,142 @@ export function buildRestaurant() {
     }
   }
 
-  // ================= FLOOR 2 (east half only — stepped massing) =================
-  const H3 = H2 + 4.4;   // floor-3 roof level
+  // ================= FLOOR 2 — full-footprint open terrace under the sky =================
   {
     kit.g = G2;
-    // --- floor-1 roof slab: FULL footprint (west half = open terrace, east half = floor-2 floor) ---
+    // --- floor-1 roof slab: FULL footprint, exposed concrete edge ---
     const deckShape = shapeOf(stad(L + 1.5, W + 1.5, .4));
     deckShape.holes.push(new THREE.Path([
       new THREE.Vector2(STW.x0, -STW.z0), new THREE.Vector2(STW.x1, -STW.z0),
       new THREE.Vector2(STW.x1, -STW.z1), new THREE.Vector2(STW.x0, -STW.z1),
     ]));
+    // hatch for the exterior stair arrival (east side, south face)
+    const EXS = { x0: A + 1.6, x1: A + 4.8, z0: r0 - 3.6, z1: r0 + .68 };   // stairwell opening in the slab
+    deckShape.holes.push(new THREE.Path([
+      new THREE.Vector2(EXS.x0, -EXS.z0), new THREE.Vector2(EXS.x1, -EXS.z0),
+      new THREE.Vector2(EXS.x1, -EXS.z1), new THREE.Vector2(EXS.x0, -EXS.z1),
+    ]));
     const slab = extrude(deckShape, .9, M.conc);
     slab.position.y = H1 - .9; slab.castShadow = slab.receiveShadow = true; G2.add(slab);
+    // timber deck over the whole terrace
+    const deckShape2 = shapeOf(stad(L + 1.2, W + 1.2, .5));
+    deckShape2.holes.push(new THREE.Path([
+      new THREE.Vector2(STW.x0, -STW.z0), new THREE.Vector2(STW.x1, -STW.z0),
+      new THREE.Vector2(STW.x1, -STW.z1), new THREE.Vector2(STW.x0, -STW.z1),
+    ]));
+    const tdeck = extrude(deckShape2, .04, M.deck);
+    tdeck.position.y = H1; tdeck.receiveShadow = true; G2.add(tdeck);
 
-    // --- floor-2 interior floor finish (east half) ---
-    {
-      const f2shape = new THREE.Shape();
-      // east half of the stadium: straight edges + east cap arc
-      f2shape.moveTo(.6, -(r0 - .2));
-      f2shape.lineTo(A, -(r0 - .2));
-      f2shape.absarc(A, 0, r0 - .2, -PI / 2, PI / 2, false);
-      f2shape.lineTo(.6, r0 - .2);
-      f2shape.closePath();
-      const f2deck = extrude(f2shape, .03, M.wood);
-      f2deck.position.y = H1; f2deck.receiveShadow = true; G2.add(f2deck);
-    }
-    // west half terrace: timber deck strips
-    {
-      const wshape = new THREE.Shape();
-      wshape.moveTo(-.4, -(r0 - .6));
-      wshape.lineTo(-A, -(r0 - .6));
-      wshape.absarc(-A, 0, r0 - .6, -PI / 2 - .0, PI / 2, true);
-      wshape.lineTo(-.4, r0 - .6);
-      wshape.closePath();
-      const wdeck = extrude(wshape, .04, M.deck);
-      wdeck.position.y = H1 + .01; wdeck.receiveShadow = true; G2.add(wdeck);
-    }
+    // --- glass railings (стеклянные борта) around the whole terrace perimeter ---
+    railing(G2, railPts(stad(L + 1.3, W + 1.3, 1.1), H1, (p) => {
+      // gap where the exterior stair arrives
+      if (p[0] > EXS.x0 - .5 && p[0] < EXS.x1 + .5 && p[1] > r0 - 1.5) return false;
+      return true;
+    }), 1.05);
+    // railing around both slab openings
+    railing(G2, [[
+      new THREE.Vector3(STW.x0, H1, STW.z1), new THREE.Vector3(STW.x1, H1, STW.z1),
+      new THREE.Vector3(STW.x1, H1, STW.z0), new THREE.Vector3(STW.x0, H1, STW.z0),
+      new THREE.Vector3(STW.x0, H1, STW.z1),
+    ]], 1.05);
+    railing(G2, [[
+      new THREE.Vector3(EXS.x0, H1, EXS.z1), new THREE.Vector3(EXS.x0, H1, EXS.z0),
+      new THREE.Vector3(EXS.x1, H1, EXS.z0),
+    ]], 1.05);
 
-    // --- floor-2 perimeter: concrete columns + recessed glazing around the EAST half ---
-    // perimeter path: cut line x=0.3 -> north edge -> east cap arc -> south edge -> back along cut
-    const halfPer = [];
-    halfPer.push([.3, r0 - .1]);
-    halfPer.push([.3, -(r0 - .1)]);
-    for (let x = .3 + 2; x < A; x += 2.6) halfPer.push([x, -(r0 - .1)]);
-    for (let a = -PI / 2; a <= PI / 2 + .01; a += PI / 10) halfPer.push([A + Math.cos(a) * (r0 - .1), Math.sin(a) * (r0 - .1)]);
-    for (let x = A - 2.6; x > .3; x -= 2.6) halfPer.push([x, r0 - .1]);
-    const gh2 = H2 - H1 - .9;
-    const gl2 = strip(halfPer.map(p => new THREE.Vector3(p[0], H1, p[1])), gh2, M.glass, true);
-    gl2.castShadow = false; G2.add(gl2);
-    kit.def('pcol2', new THREE.BoxGeometry(.45, gh2 + .9, .55), M.conc);
-    kit.def('mull2', new THREE.BoxGeometry(.08, gh2, .13), M.steel);
-    halfPer.forEach((p, i) => {
-      const q = halfPer[(i + 1) % halfPer.length], pr = halfPer[(i - 1 + halfPer.length) % halfPer.length];
-      const ry = -Math.atan2(q[1] - pr[1], q[0] - pr[0]);
-      kit.put('pcol2', p[0], H1 + (gh2 + .9) / 2 - .45, p[1], ry);
-      kit.put('mull2', p[0], H1 + gh2 / 2, p[1], ry);
-    });
-    // door in the cut-line glazing: west terrace -> floor-2 interior
-    makeDoor(G2, .32, H1, -3, PI / 2, 2.0, 2.5, 2);
-    makeDoor(G2, .32, H1, 4, PI / 2, 2.0, 2.5, 2);
-
-    // --- floor-2 interior fitout (east half) ---
-    for (let x = 2.5; x <= A + 6; x += 3.1) for (const z of [-6.8, -3.9, 0, 3.9, 6.8]) {
-      if (Math.hypot(x - SPX, z - 4.5) < 2.9) continue;
-      if (Math.hypot(Math.max(0, x - A), z) > r0 - 1.6) continue;
-      table4(x, H1, z, 0, (Math.round(x) & 1) ? 'chair' : 'chair2');
+    // --- terrace fitout: dining tables across the whole level ---
+    for (let x = -A - 3; x <= A + 4; x += 3.4) for (const z of [-6.9, -3.9, 0, 3.9, 6.9]) {
+      if (Math.hypot(Math.max(0, Math.abs(x) - A), z) > r0 - 1.7) continue;
+      if (x > STW.x0 - 1 && x < STW.x1 + 1 && z > STW.z0 - 1.2 && z < STW.z1 + 1.2) continue;
+      if (x > EXS.x0 - 1 && x < EXS.x1 + 1 && z > EXS.z0 - 1.2) continue;
+      table4(x, H1, z, rnd() * 3, (Math.round(x) & 1) ? 'chair' : 'chair2');
     }
-    // floor-2 bar
-    box(G2, 4.2, 1.1, .8, M.wood, 8, H1 + .55, 4.9);
-    box(G2, 4.4, .06, 1.0, M.marble, 8, H1 + 1.13, 4.9, 0, false);
-    for (let i = 0; i < 4; i++) kit.put('stool', 6.6 + i * .95, H1, 3.9);
-    // planters along the glazing line
-    for (let x = 2; x < A - 2; x += 4.2) for (const z of [-r0 + 1.1, r0 - 1.1]) {
-      kit.put('planter', x, H1, z); kit.put('shrub', x, H1, z);
+    // two terrace bars: west cap + east centre
+    for (const bx of [-A + 2.5, 8]) {
+      box(G2, 3.8, 1.1, .8, M.wood, bx, H1 + .55, 7.9);
+      box(G2, 4.0, .06, 1.0, M.marble, bx, H1 + 1.13, 7.9, 0, false);
+      for (let i = 0; i < 3; i++) kit.put('stool', bx - .9 + i * .95, H1, 6.9);
     }
-    // ceiling pendants under the floor-2 roof plate
-    for (let x = 2.5; x <= A + 4; x += 3.4) for (const z of [-4.5, 0, 4.5]) {
-      if (Math.hypot(x - SPX, z - 4.5) < 2.6) continue;
-      kit.put('pend', x, H2 - 2.0, z);
-    }
-    // interior columns east half
-    kit.def('colF2', new THREE.CylinderGeometry(.3, .32, gh2, 18), M.conc);
-    for (const x of [6, 14, 20]) for (const z of [-3, 3]) {
-      if (Math.hypot(x - SPX, z - 4.5) < 2.2) continue;
-      kit.put('colF2', x, H1 + gh2 / 2, z);
-    }
-    // sofa lounge on floor 2 (east cap, panoramic)
+    // sofa lounge zone west
     kit.def('sofa', mergeGeometries([
       new THREE.BoxGeometry(1.9, .35, .8).translate(0, .35, 0),
       new THREE.BoxGeometry(1.9, .55, .2).translate(0, .75, .3),
       new THREE.BoxGeometry(.2, .55, .8).translate(-.85, .7, 0),
       new THREE.BoxGeometry(.2, .55, .8).translate(.85, .7, 0),
     ]), M.fabric2);
-    for (const [x, z, ry] of [[A + 4.5, -2.5, -PI / 2], [A + 4.5, 2.5, -PI / 2]]) kit.put('sofa', x, H1, z, ry);
+    for (const [x, z, ry] of [[-A - 1, -4.5, PI], [-A + 2, -4.5, PI], [-A + .5, -6.9, 0]]) kit.put('sofa', x, H1, z, ry);
+    // planters + greenery along the perimeter inside the glass rail
+    for (let x = -A + 1; x < A - 1; x += 4.4) for (const z of [-r0 + 1.0, r0 - 1.0]) {
+      if (x > EXS.x0 - 1.2 && x < EXS.x1 + 1 && z > 0) continue;
+      kit.put('planter', x, H1, z); kit.put('shrub', x, H1, z);
+    }
+    // festoon lights on slim posts across the open part (east half, no plate above)
+    kit.def('lpost', new THREE.CylinderGeometry(.045, .045, 3.3, 8).translate(0, 1.65, 0), M.steel);
+    for (let x = 1; x <= A + 2; x += 6.2) for (const z of [-3.5, 3.5]) kit.put('lpost', x, H1, z);
+    for (let x = 1; x <= A + 2; x += .85) for (const z of [-3.5, 3.5]) kit.put('bulb', x, H1 + 3.2 - .3 * Math.sin(x / 2) ** 2, z);
 
-    // --- WEST TERRACE on the floor-1 roof (H1 level, west half) ---
-    railing(G2, railPts(stad(L + 1.3, W + 1.3, 1.2).filter(p => p[0] < .5), H1, () => true), 1.05);
-    // pergola over the west terrace
-    {
-      const px0 = -A - 3, px1 = -7, pz0 = -6.5, pz1 = 6.5;
-      kit.def('pgpost', new THREE.BoxGeometry(.22, 3.2, .22), M.bronze);
-      for (const xx of [px0 + .6, (px0 + px1) / 2, px1 - .6]) for (const zz of [pz0 + .5, pz1 - .5]) kit.put('pgpost', xx, H1, zz);
-      for (const zz of [pz0 + .5, pz1 - .5]) box(G2, px1 - px0, .22, .2, M.wood, (px0 + px1) / 2, H1 + 3.24, zz, 0, true);
-      for (const xx of [px0 + .6, (px0 + px1) / 2, px1 - .6]) box(G2, .2, .2, pz1 - pz0, M.wood, xx, H1 + 3.1, 0, 0, true);
-      kit.def('pslat', new THREE.BoxGeometry(.14, .09, pz1 - pz0 + .6), M.wood);
-      for (let xx = px0 + .8; xx < px1 - .4; xx += .75) kit.put('pslat', xx, H1 + 3.38, 0);
-      for (let xx = px0 + 1.2; xx < px1 - .5; xx += 1.1) for (const zz of [-3, 0, 3]) kit.put('bulb', xx, H1 + 2.9, zz);
-    }
-    // outdoor terrace tables west half
-    for (const [x, z] of [[-A - 4, -3], [-A - 1, 4], [-A + 3, -5], [-A - 4.5, 3.5], [-A + 6, 5], [-10, -5.5], [-6, 5.5], [-4, -5]]) {
-      if (Math.hypot(Math.max(0, Math.abs(x) - A), z) > r0 - 1.6) continue;
-      table4(x, H1, z, rnd() * 3, 'chair2');
-    }
-    // terrace bar near the cut wall
-    box(G2, 3.6, 1.1, .8, M.wood, -3.5, H1 + .55, 7.6);
-    box(G2, 3.8, .06, 1.0, M.marble, -3.5, H1 + 1.13, 7.6, 0, false);
-    for (let i = 0; i < 3; i++) kit.put('stool', -4.4 + i * .95, H1, 6.6);
-    // planters on the terrace
-    for (const [x, z] of [[-A - 3, -7.5], [-A + 2, 7.8], [-2, -8.2], [-8, 8.2]]) {
-      kit.put('pl2', x, H1, z); kit.put('shrub', x, H1 + .3, z);
-    }
-    // stairwell opening railing stays
-    railing(G2, [[
-      new THREE.Vector3(STW.x0, H1, STW.z1), new THREE.Vector3(STW.x1, H1, STW.z1),
-      new THREE.Vector3(STW.x1, H1, STW.z0), new THREE.Vector3(STW.x0, H1, STW.z0),
-      new THREE.Vector3(STW.x0, H1, STW.z1),
-    ]], 1.05);
-  }
-
-  // ================= FLOOR-2 ROOF + FLOOR 3 (north half of east half) =================
-  {
+    // ================= THE PLATE — concrete slab over half the terrace, visually RIGHT =================
+    // half of the roof on the x<0 side (renders on the right), carried by concrete columns
     kit.g = G3;
-    // --- floor-2 roof plate: EAST half only; south half = terrace at H2, north half carries floor 3 ---
-    const r2shape = new THREE.Shape();
-    r2shape.moveTo(.3, -(r0 + .4));
-    r2shape.lineTo(A, -(r0 + .4));
-    r2shape.absarc(A, 0, r0 + .4, -PI / 2, PI / 2, false);
-    r2shape.lineTo(.3, r0 + .4);
-    r2shape.closePath();
-    // spiral stair hatch
-    r2shape.holes.push(new THREE.Path(
-      ellipse(0, 0, 1.35, 1.35, 20).map(([ex, ez]) => new THREE.Vector2(SPX + 1.1 + ex, -(4.5 + ez)))
-    ));
-    const r2slab = extrude(r2shape, .9, M.conc);
-    r2slab.position.y = H2 - .9; r2slab.castShadow = r2slab.receiveShadow = true; G3.add(r2slab);
-    // south terrace surface at H2 (timber)
-    {
-      const tshape = new THREE.Shape();
-      tshape.moveTo(1, .8);
-      tshape.lineTo(A, .8);
-      tshape.absarc(A, 0, r0 - .5, 0, PI / 2 - .15, false);
-      tshape.lineTo(1, r0 - .8);
-      tshape.closePath();
-      const td = extrude(tshape, .05, M.deck);
-      td.position.y = H2 + .01; td.receiveShadow = true; G3.add(td);
+    // west-half plate polygon: explicit points — cut line x=.8, north edge, west cap arc, south edge
+    const plPts = [];
+    plPts.push([.8, -(r0 + .55)]);
+    plPts.push([-A, -(r0 + .55)]);
+    for (let t = 0; t <= 16; t++) {
+      const a = -PI / 2 - t / 16 * PI;   // sweep the west cap from north tip around west to south
+      plPts.push([-A + Math.cos(a) * (r0 + .55), Math.sin(a) * (r0 + .55)]);
     }
-
-    // --- FLOOR 3: glazed pavilion on the north half (x 1..A+2, z -9.4..-.4), roof at H3 ---
-    const PZ0 = -9.4, PZ1 = -.4, PX0 = 1.2, PX1 = A + 2;
-    // floor finish
-    box(G3, PX1 - PX0, .06, PZ1 - PZ0, M.wood, (PX0 + PX1) / 2, H2 + .03, (PZ0 + PZ1) / 2, 0, false);
-    // columns + glazing perimeter
-    const pPer = [];
-    for (let x = PX0; x <= PX1; x += 2.7) pPer.push([x, PZ0]);
-    for (let z = PZ0 + 2.7; z < PZ1; z += 2.7) pPer.push([PX1, z]);
-    for (let x = PX1; x >= PX0; x -= 2.7) pPer.push([x, PZ1]);
-    for (let z = PZ1 - 2.7; z > PZ0; z -= 2.7) pPer.push([PX0, z]);
-    const gh3 = H3 - H2 - .9;
-    const gl3 = strip(pPer.map(p => new THREE.Vector3(p[0], H2, p[1])), gh3, M.glass, true);
-    gl3.castShadow = false; G3.add(gl3);
-    kit.def('pcol3', new THREE.BoxGeometry(.4, gh3 + .9, .45), M.conc);
-    pPer.forEach((p, i) => {
-      const q = pPer[(i + 1) % pPer.length], pr = pPer[(i - 1 + pPer.length) % pPer.length];
-      kit.put('pcol3', p[0], H2 + (gh3 + .9) / 2 - .45, p[1], -Math.atan2(q[1] - pr[1], q[0] - pr[0]));
-    });
-    // doors into the pavilion from the south terrace
-    makeDoor(G3, 6, H2, PZ1 + .02, 0, 2.0, 2.5, 2);
-    makeDoor(G3, 13, H2, PZ1 + .02, 0, 2.0, 2.5, 2);
-    // pavilion interior: premium restaurant level
-    for (const [x, z] of [[4, -7], [4, -3], [8, -7], [8, -3], [12, -7], [12, -3], [15.5, -5]]) table4(x, H2, z, rnd() * 2, 'chair');
-    box(G3, 3.4, 1.1, .8, M.wood, 15, H2 + .55, -8.2);
-    box(G3, 3.6, .06, 1.0, M.marble, 15, H2 + 1.13, -8.2, 0, false);
-    for (let i = 0; i < 3; i++) kit.put('stool', 14.1 + i * .95, H2, -7.2);
-    for (let x = 3; x < PX1 - 1; x += 3.4) kit.put('pend', x, H3 - 2.0, -5);
-    // floor-3 roof plate + parapet
-    const r3 = box(G3, PX1 - PX0 + 1.2, .8, PZ1 - PZ0 + 1.2, M.conc, (PX0 + PX1) / 2, H3 - .4, (PZ0 + PZ1) / 2);
-    r3.castShadow = true;
-    {
-      const cxp = (PX0 + PX1) / 2, czp = (PZ0 + PZ1) / 2, lx = PX1 - PX0 + 1.2, lz = PZ1 - PZ0 + 1.2;
-      for (const zz of [czp - lz / 2 + .15, czp + lz / 2 - .15]) box(G3, lx, .5, .3, M.conc, cxp, H3 + .25, zz);
-      for (const xx of [cxp - lx / 2 + .15, cxp + lx / 2 - .15]) box(G3, .3, .5, lz - .6, M.conc, xx, H3 + .25, czp);
+    plPts.push([.8, r0 + .55]);
+    const plShape = shapeOf(plPts);
+    const plate = extrude(plShape, .8, M.conc);
+    plate.position.y = H2 - .8; plate.castShadow = plate.receiveShadow = true; G3.add(plate);
+    // slim concrete columns carrying the plate (grid along its free edge + inside)
+    kit.def('pltcol', new THREE.BoxGeometry(.4, H2 - H1 - .8, .4), M.conc);
+    for (const [cx, cz] of [[.8, -6.5], [.8, 0], [.8, 6.5], [-6, -7.5], [-6, 7.5], [-13, -8.3], [-13, 8.3], [-13, 0]]) {
+      kit.put('pltcol', cx, H1 + (H2 - H1 - .8) / 2, cz);
     }
-
-    // --- south terrace at H2: outdoor dining + railings + roofscape ---
-    for (const [x, z] of [[4, 3.5], [8, 6], [12, 3], [15, 6.5], [18, 3.5], [6, 7.5]]) {
-      if (Math.hypot(x - SPX - 1.1, z - 4.5) < 2.3) continue;
-      table4(x, H2, z, rnd() * 3, 'chair2');
+    // shaded premium lounge under the plate
+    for (const [x, z, ry] of [[-4, -4.5, PI], [-7, -4.5, PI], [-5.5, -6.8, 0], [-4, 4.5, 0], [-7, 4.5, 0]]) kit.put('sofa', x, H1, z, ry);
+    for (const [x, z] of [[-10, -5], [-12.5, 4], [-9, 5.5], [-11, 0]]) table4(x, H1, z, rnd() * 3, 'chair');
+    // warm strip lights under the plate edge
+    for (const zz of [-r0 - .2, r0 + .2]) {
+      const sp = strip([new THREE.Vector3(.6, H2 - .85, zz), new THREE.Vector3(-A - .5, H2 - .85, zz)], .05, M.warm);
+      sp.castShadow = false; G3.add(sp);
     }
-    for (const [x, z] of [[3, 8.6], [10, 8.8], [17, 8.4]]) { kit.put('pl2', x, H2, z); kit.put('shrub', x, H2 + .3, z); }
-    // edge railing along the terrace outer arc + south edge at H2
-    {
-      const arc = [];
-      for (let a = -PI / 2 + .2; a <= PI / 2 - .1; a += PI / 14) arc.push([A + Math.cos(a) * (r0 + .2), Math.sin(a) * (r0 + .2)]);
-      railing(G3, railPts(arc, H2, pp2 => pp2[1] > -1.5), 1.05);
-      railing(G3, railPts([[.5, r0 + .2], [A, r0 + .2]], H2, () => true), 1.05);
-    }
-    // roofscape: hvac + stair bulkhead near east cap
-    box(G3, 1.8, .8, 1.2, M.inox, A + 3, H2 + .4, 6.2);
-    box(G3, 1.8, .8, 1.2, M.inox, A + 6, H2 + .4, 2.5);
-    // spiral stair floor2 -> H2 terrace (through the hatch at z=4.5)
-    const rise = H2 - H1, n = 30;
-    kit.def('spstep', new THREE.BoxGeometry(1.25, .06, .42).translate(.75, 0, 0), M.wood);
-    kit.def('spPole', new THREE.CylinderGeometry(.1, .1, rise + 2.2, 12).translate(0, (rise + 2.2) / 2, 0), M.steel);
-    kit.put('spPole', SPX, H1, 4.5);
-    const hel = [];
-    for (let i = 0; i < n; i++) {
-      const a = PI * .1 + i / n * PI * 1.9;
-      kit.put('spstep', SPX, H1 + (i + 1) * rise / n, 4.5, -a);
-      hel.push(new THREE.Vector3(SPX + Math.cos(a) * 1.4, H1 + (i + 1) * rise / n + .95, 4.5 + Math.sin(a) * 1.4));
-    }
-    G3.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(hel), 100, .03, 6), M.brass));
-    const spRail = strip(hel.map(pp => new THREE.Vector3(pp.x, pp.y - .95, pp.z)), .9, M.rail);
-    spRail.castShadow = false; G3.add(spRail);
-    // note: spiral steps/pole belong visually to floor2-3 connection; grouped in G3 for the explode
   }
 
-  // ---- concrete end caps: west = floor-1 height only (tall open cap like the videos),
-  //      east = full height to floor-2 roof, both with vertical slit openings ----
+  // ---- exterior stair: forecourt up to the terrace, perpendicular to the south facade ----
+  {
+    kit.g = G1;
+    const xc = A + 3.2;             // stair centreline x (inside the slab opening zone)
+    const zBot = r0 + 5.6;          // bottom of flight out on the forecourt
+    const zTop = r0 - 3.4;          // top inside the opening, at terrace level
+    const riseTot = H1 - H0, runTot = zBot - zTop;
+    const steps = Math.round(runTot / .3);
+    kit.def('exstep', new THREE.BoxGeometry(2.0, .17, .34), M.conc);
+    for (let i = 0; i < steps; i++) {
+      const zz = zBot - (i + .5) * runTot / steps;
+      const yy = H0 + (i + 1) * riseTot / steps - .085;
+      kit.put('exstep', xc, yy, zz, PI / 2);
+    }
+    // solid stringer beams both sides (monolithic concrete cheeks)
+    for (const sx of [xc - 1.05, xc + 1.05]) {
+      const blen = Math.hypot(runTot, riseTot);
+      const bm = box(G1, .18, .5, blen, M.conc, sx, H0 + riseTot / 2 - .15, (zBot + zTop) / 2, 0, true);
+      bm.rotation.x = -Math.atan2(riseTot, runTot);
+    }
+    // glass balustrades along both cheeks
+    for (const sx of [xc - 1.05, xc + 1.05]) {
+      const pts = [];
+      for (let i = 0; i <= 10; i++) pts.push(new THREE.Vector3(sx, H0 + i * riseTot / 10, zBot - i * runTot / 10));
+      const fr = strip(pts, .95, M.rail);
+      fr.castShadow = false; G1.add(fr);
+    }
+    // bottom landing pad
+    box(G1, 2.6, .12, 1.6, M.conc, xc, H0 + .06, zBot + .8, 0, false);
+  }
+
+  // ---- concrete end caps: floor-1 height only (the tall open caps from the videos) ----
   {
     kit.g = G1;
     const capZone = (sign) => stad(L, W, .8).filter(pp => sign > 0 ? pp[0] > A - .1 : pp[0] < -A + .1);
@@ -616,13 +525,7 @@ export function buildRestaurant() {
         }
         flush();
       };
-      cover(H0, H1 - H0 - .9, G1);   // both caps: ground floor blade
-      if (sign > 0) {
-        cover(H1, H2 - H1 - .9, G2);   // east cap continues through floor 2
-        // blade head accent above the floor-2 roof (the vertical fin from the videos)
-        const head = strip(pts.filter((_, i2) => i2 % 2 === 0).map(pp => new THREE.Vector3(pp[0], H2 + .0, pp[1])), .9, M.conc);
-        head.castShadow = true; G3.add(head);
-      }
+      cover(H0, H1 - H0 - .9, G1);
     }
   }
 
@@ -723,19 +626,17 @@ export function buildRestaurant() {
       if (Math.hypot(Math.max(0, Math.abs(x) - A), z) > r0 - 1.5) continue;
       putP(x, H1, z);
     }
-    kit.g = G3;
-    for (let i = 0; i < 9; i++) {
-      const x = 2 + rnd() * (A + 2), z = -8 + rnd() * 16;
-      if (Math.hypot(x - SPX - 1.1, z - 4.5) < 2.3) continue;
-      if (Math.hypot(Math.max(0, x - A), z) > r0 - 1.8) continue;
-      putP(x, H2, z);
+    for (let i = 0; i < 8; i++) {
+      const x = -A + rnd() * (L - 10), z = (rnd() - .5) * 14;
+      if (Math.hypot(Math.max(0, Math.abs(x) - A), z) > r0 - 1.8) continue;
+      putP(x, H1, z);
     }
   }
 
   // interior lights anchors (positions in restaurant-local space)
   out.interiorLights = [
     { x: -12, y: H1 - 1.9, z: 0, i: 18 }, { x: 0, y: H1 - 1.9, z: 0, i: 18 }, { x: 7, y: H1 - 1.9, z: 0, i: 18 },
-    { x: 8, y: H1 + 2.9, z: 0, i: 20 }, { x: 9, y: H2 + 2.2, z: -5, i: 20 },
+    { x: 8, y: H1 + 2.6, z: 0, i: 20 }, { x: -6, y: H2 - 1.2, z: 0, i: 16 },
   ];
   return out;
 }
