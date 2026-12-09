@@ -490,12 +490,6 @@ export function buildRestaurant() {
       const yy = H0 + (i + 1) * riseTot / steps - .085;
       kit.put('exstep', xc, yy, zz, PI / 2);
     }
-    // solid stringer beams both sides (monolithic concrete cheeks)
-    for (const sx of [xc - 1.05, xc + 1.05]) {
-      const blen = Math.hypot(runTot, riseTot);
-      const bm = box(G1, .18, .5, blen, M.conc, sx, H0 + riseTot / 2 - .15, (zBot + zTop) / 2, 0, true);
-      bm.rotation.x = -Math.atan2(riseTot, runTot);
-    }
     // glass balustrades along both cheeks
     for (const sx of [xc - 1.05, xc + 1.05]) {
       const pts = [];
